@@ -160,6 +160,127 @@ one batch at a time, montage each. List: 16, 26, 112, 120, 129, 134, 140, 145,
 | 458 | tb-ex-004                         | ◐      | radian/degree protractor (degrees 0–350, radian fractions π/6…, radian decimals 0–6, 4 colored quadrants I–IV). orig is a high-detail scan (1° ticks + fine outer radian ring); Daniel chose to KEEP the clean simplified TikZ version. only change: **outer circle 5.55→5.7** (Daniel iterated bigger then back: 5.9→5.8→5.7). hash 650507733682 |
 | 459 | tb-ex-005                         | ◐      | 4-panel unit circles (a 44° b 222° c 111° č 333°), student draws sin/cos. **CRITICAL: b/c angles were swapped** (was 111/222) → fixed to match orig panel order a)44 b)222 c)111 č)333. **restyled per Daniel** to match orig: coral axes/labels RGB(223,120,93), slate circle/radius RGB(74,101,114), radius **crosses** the circle (→ \ang:1.18), labels `below left` (+1 inside, −1 outside). one combined tikz, scale 2.1, 4 scopes. (č needs ensure_ascii=False in sync.) hash e5e15c82c23d |
 
+## Coordinate-system fault sweep (2026-07-07) — worklist §3
+
+All 158 coordinate-system TikZ figures were screened (automated ink-bbox
+aspect + glyph-size metrics, then per-figure visual judgment vs the
+original). **44 flagged faulty** — gallery `_coordfaults_202607070900.html`
+(TikZ left, original right), machine-readable `_coordfaults_list.json`.
+Fix per the usual protocol (one per turn, montage per RULE #1). Fault
+groups:
+
+- labels TOO BIG (rescale ↑, like #210): ~~77, 106, 157, 210, 236~~ **FIXED
+  2026-07-07 batch 1** (77: scale 0.48→0.6, cap/unit 0.383, hash 2d3818785c90;
+  106: →0.81 + ticks −4..4 + axis ±4.4/4.6, hash 712adc5eca79; 157: →1.82 +
+  x ticks to ±3π/2, axis ±5.4, y ticks ±1,±2, hash 2866cf613a01; 210: →1.21 +
+  x axis ±3.4/3.6 + y ticks every π/4, hash 5d6440b221ec; 236: →0.91 + ticks
+  x −6..6 / y −5..5, axis ±6.3/6.5 & −5.2..5.5, hash 7e6883b93f79; caches
+  v=602203 / mat-tikz-730). **Batch 2 FIXED 2026-07-07** (128: 0.55→0.91,
+  ticks x −6..6 / y −3..3, hash 209404ecd010; 186: 0.4→0.36 + negative arms
+  added, axes ±11/12.2, unlabeled ticks ±5/±10, hash 86625d8a80a3; 349:
+  0.55→1.13 + ticks −4..4, hash 419004e204cf; 361: 0.55→0.85 + ticks −5..5,
+  axes −5.3..5.7, hash 2d2524740eb8; 399: 1.8→2.7 (geometry kept), hash
+  94e0d20e4714 — **NOTE: 399.html inline PROBLEM had a STALE block (bodies
+  had been updated without the page in some past session) — page now
+  re-synced to bodies**; caches v=602204 / mat-tikz-731). **Batch 3 FIXED
+  2026-07-08** (435: 0.8→1.39 + π/3-ticks k=−7..7 (were −5..5), axis
+  −7.55..8.0, y ticks ±3, hash aeb5563373c5; 481: 0.65→0.9, x axis ±3.05/
+  3.15 + bare tick at 3, y bottom −3→−2.4, clip updated, hash 3a20ec61f93c;
+  487: 0.6→1.77 + **curve corrected a=4→a=2** (orig f(1)=2) + long LEFT
+  x-arm to −2.7 (was cut at −0.2), y −0.75..3.55, hash 26d28d02c0bc; 488:
+  0.45→0.84 + y made symmetric −6.6..6.7 ticks −6..6 (was −7.4..5.4),
+  hash ff98e39b3f52; 532: 0.8→1.0 + neg-x-arm ticks removed (orig bare) +
+  y tick −6 added, hash 8b2c34ee6db1 — page-drift also found & fixed on
+  435.html; caches v=602205 / mat-tikz-732). **Batch 4 FIXED 2026-07-08**
+  (556: 0.85→1.13 + y-axis shortened to −2.5..5.0 ticks −2..4 (was −5..6),
+  hash 0395a1431217; 599: 0.45→1.13 + x −3.7..5.0 ticks −3..4, y ±5 ticks
+  −4..4, hash 59763a5a6557; 624: **anisotropic orig** (unit_x 112px /
+  unit_y 88.6px) → xscale 1.95 / yscale 1.55, ranges x −1.95..4.8 / y
+  −0.64..6.05, domains trimmed to orig, hash ba581e485735; 625: 0.5→0.68
+  + **grid corrected 11×10 → 12×10** (x −6..6, y −5..5 — earlier audit's
+  cell count was wrong), hash 54d724fc3314; 773: extents were the real
+  fault, not font — orig is a big sparse plane x −8.2..8.5 / y −7.4..7.8
+  with ONLY the 1-ticks; rebuilt at 0.7, extra ticks removed, hash
+  fe7de24311d9 — page-drift found & fixed on 773.html; caches v=602206 /
+  mat-tikz-733). **labels-big group COMPLETE (all 20).**
+  **METHOD NOTE: measure orig ticks px, VERIFY tick positions land on
+  integers (or π multiples) to get the true unit — a wrong unit halves/
+  doubles cap/unit (77 burned this); then scale = 0.23/(cap/unit).**
+- labels TOO SMALL (rescale ↓): ~~231, 307, 308, 430, 528(figs1–5)~~
+  **Batch 5 FIXED 2026-07-08** (231: 0.7→0.44, dash pattern rescaled per
+  #247 rule → on 1.25pt off 0.75pt, hash d031fefc63ae; 307/308: 1.0→0.62,
+  grid dashes → on 0.88pt off 0.53pt, hash 3c7ac52b40ce; 430: 0.6→0.5
+  (orig cap/unit 0.455 measured on digits — component median was skewed
+  by asymptote dashes), hash de4bf277bf12; 528: all 5 panels 1.0→0.64 +
+  sample dots 0.035→0.05u, hashes f5a13b515be6/275a79fa2e04/5e2126542580/
+  8f6922c51b09/838d49e722bd; caches v=602207 / mat-tikz-734).
+  **labels-small group COMPLETE.**
+- cutoff (axis extent short vs original): ~~120, 128, 186, 321, 413, 487~~
+  **ALL FIXED** (128/186/487 in batches 2–3; **batch 6 2026-07-08**: 120
+  frame → ±4.2 with integer ticks −4..4, scale 0.9→0.7, domain −0.63:1.94,
+  hash 80825c2e39b2; 321 REBUILT wide — curve −9.9..9.9 (3 periods), π-ticks
+  ±π..±3π, y −1.7..6.3, scale 0.6→0.55, hash c30bb13b8137, **+ original
+  recropped from prob_12 page (old crop had x-axis & π cut off)**; 413
+  axes → x −2.9..7.6 / y −2.2..7.4 with full integer ticks, scale 0.7→0.6,
+  hash 3fa0de345431). NOTE 120: Daniel rejected v1 (kept old
+  p=−3x(x−0.6)(x−1.4), too steep/narrow vs sketch); **v2 refit the cubic to
+  the sketch trajectory: p = −2x(x−1.3)(x−1.7)** (zeros 0/1.3/1.7, dip −0.74,
+  bump +0.11, exits frame bottom at x≈2.47 like the original; table answers
+  unchanged — leading coeff still negative, degree odd, ∫₀²p<0), domain
+  −0.53:2.47, hash 4f513042dce3; caches v=602209 / mat-tikz-736.
+- label/curve collisions: ~~141 (figs 3,10,11), 210, 272, 286 (fig3), 439
+  (fig7)~~ **ALL FIXED** (210 in batch 1; **batch 7 2026-07-08**: 141 f3
+  y-axis→3.05 + y label →(−0.75,2.7) clear of clipped line, hash
+  d646d5929b2a; 141 f10 same axis + parabola domain 0.12:2.95 (arm off the
+  arrow), hash 0823973beae7; 141 f11 y "1" → right of axis (crest was
+  through it), hash 9c663d103ac7; 272 −2/2 labels xshift −5pt off the arms
+  + scale 0.85→0.6 (orig labels bigger), hash 709e5c5be1d7; 286 f3 y "1" →
+  above ellipse top, 0 + x "1" → above axis inside ellipse (below-left
+  collided with lower arc — deviation from 0-below-left convention, noted),
+  hash 93197e53d204; 439 f7 y "1" → above-left off the exp curve, hash
+  40d3df4ec38a; caches v=602210 / mat-tikz-737). **v3 per Daniel:** 141 f10
+  left domain restored/extended (−0.35:2.95 — arm may cross the y-axis, do
+  NOT trim domains to dodge the arrow), hash 9999ae6e13a0; 286 f3 labels
+  REVERTED to standard #269 positions (Daniel prefers standard placement
+  even if the ellipse grazes them), hash d0aea2d1b016; 439 f7 y "1" →
+  [left=4pt] at (0,1.08) (lower than above-left, just off the curve), hash
+  634e2438ec3a; caches v=602211 / mat-tikz-738. **collision group COMPLETE.**
+- other/content: ~~30, 193, 328, 388 fig2, 537, 556, 660~~ **ALL FIXED**
+  (556 in batch 4; **batch 8 2026-07-08**: 30: deployed SVG was STALE (grid
+  existed in source but not in render) — re-rendered + scale 1.0→1.15 +
+  A/B → \textbf upright like orig, hash 9c7d6ce47eb7; 193: domain extended
+  −3→−5.6 so the tail flattens to y=4, axes −5.7..4.8 / −0.5..5.4, scale
+  0.88, hash 2438584af4c2; 328: **FUNCTION CORRECTED** — orig is
+  heavy-tailed 2/(1+x²) with dots (±1,1) + dashed line AT y=1 (old Gaussian
+  2e^(−x²/2) was a wrong guess), all x labels −4..4, hash 2ea896f8b8b6;
+  388 fig2: frame shrunk to orig x −2.2..6.2 / y −2.3..2.6, scale 1.2, hash
+  f49f53416c7e — **plus found & repaired stale page drift on 388 fig1**
+  (page had old ±1..8 axes; bodies/svg had the current ±8.3 version);
+  537: rebuilt to orig's huge ±15.5 window (unit 16.3px), scale 0.19, thick
+  branches, full dashed y=x, hash bf4ef68258a3; 660: every integer labeled
+  on both axes (\tiny, like orig), 0 → below left, hash 27b8b4639abf;
+  caches v=602214 / mat-tikz-741).
+
+**STATUS: §3 coordinate-system fault sweep COMPLETE — all 44 flagged
+figures fixed (batches 1–8, 2026-07-07/08). Stale page/bodies drift found
+& repaired along the way on: 399, 435, 773, 388(fig1).**
+
+## §4 Page/bodies drift sweep (2026-07-08) — COMPLETE
+
+Systematic scan of all 662 problems comparing inline PROBLEM.latex vs
+bodies.json: **24 drifted**. 23 had stale PAGES (bodies+SVG current; the
+old fix sessions updated bodies but not the page): 5, 11, 15, 20, 67, 89,
+160, 164, 220, 240, 257, 364, 369, 378, 387(3 figs), 408(3 figs), 415,
+422, 431, 442, 451, 622, 818 — pages overwritten from bodies. **Problem 3
+was the REVERSE**: bodies was stale (missing the empty complex-plane
+tikz that the page + svg + original crop all have) — bodies repaired from
+the page, tikz_count 0→1. Zero drift remains on JSON pages. The 13
+multi-line textbook pages (raw latex) can't be string-compared this way —
+unchecked. Caches v=602215 / mat-tikz-742. Resolution rule: per-figure
+deployed SVG `data-source-hash` tells which side is current.
+
+Status: NONE fixed yet. When fixing, update this list and the main tables.
+
 ## Audit pipeline
 
 For each problem in the next batch (4 at a time is the sweet spot):

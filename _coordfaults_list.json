@@ -1,0 +1,321 @@
+{
+ "030_1": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "Missing dashed background grid present across whole original figure."
+ },
+ "077_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Axis numbers/labels ~2x larger relative to figure than original (glyph_ratio 1.92)."
+ },
+ "106_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Empty axes but 0/1/x/y clearly oversized vs original (glyph_ratio 1.72)."
+ },
+ "120_1": {
+  "verdict": "fault",
+  "issues": [
+   "cutoff-left",
+   "cutoff-right"
+  ],
+  "note": "x-axis far shorter than original on both sides (no left ticks, original spans ~5 units left / 4 right)."
+ },
+ "128_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big",
+   "cutoff-left",
+   "cutoff-right"
+  ],
+  "note": "Labels hugely oversized (glyph_ratio 3.68) and x-axis much shorter than original's wide axis."
+ },
+ "141_3": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "No original; falling line passes straight through y-axis arrowhead and grazes the 'y' label"
+ },
+ "141_10": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "No original; parabola's left branch runs over the y-axis arrowhead at the top"
+ },
+ "141_11": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "No original; y-axis '1' label sits directly on the curve's local maximum"
+ },
+ "157_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "pi/2 fraction labels much larger relative to figure than original (glyph 1.73), like the 210 calibration case"
+ },
+ "186_1": {
+  "verdict": "fault",
+  "issues": [
+   "cutoff-left",
+   "cutoff-bottom",
+   "labels-big"
+  ],
+  "note": "Negative x-axis almost absent and negative y-axis much shorter than original; labels also big (glyph 1.4)"
+ },
+ "193_1": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "left branch descends steadily instead of flattening to the horizontal-asymptote tail seen in original; vertical proportions slightly exaggerated"
+ },
+ "210_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big",
+   "collision"
+  ],
+  "note": "pi/2 fractions huge vs original; '-1' and '0' collide reading as '-10' (calibration case)"
+ },
+ "231_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "axis numbers and vertex letters ~45% smaller relative to grid than original's large digits"
+ },
+ "236_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "0/1 labels ~3x original relative size (glyph_ratio 2.48); also mildly compressed horizontally vs wide original"
+ },
+ "272_1": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "parabola stroke passes through the '-2' and '2' labels at the axis ends (clear of them in original); labels also a bit smaller"
+ },
+ "286_3": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "No original; y-axis '1' label is struck through by the ellipse curve, x-axis '0 1' sit tight against the lower arc."
+ },
+ "307_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Im/Re/0/1/i labels clearly ~half the relative size of the original's; grid and axes otherwise fine."
+ },
+ "308_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Same figure as 307: axis labels much smaller relative to grid than original."
+ },
+ "321_1": {
+  "verdict": "fault",
+  "issues": [
+   "stretch",
+   "cutoff-left",
+   "cutoff-right"
+  ],
+  "note": "ar_diff 0.5: original is a wide panorama (~3 maxima); ours is horizontally compressed and shows about one period less on each side."
+ },
+ "328_1": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "Curve shape wrong: ours decays like a Gaussian and hugs the axis by x=3, original has heavy tails still clearly above axis at x=4; dashed y=1 line also sits above the '1' tick."
+ },
+ "349_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Empty axes: 0/1/x/y labels ~60% larger relative to the figure than the original's."
+ },
+ "361_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Empty axes: 0/1/x/y labels roughly twice the relative size of the original's (glyph_ratio 2.5)."
+ },
+ "388_2": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "x-axis range far wider than original (about -4..9 vs -2..5, ar_diff 0.27); panel overstretched horizontally."
+ },
+ "399_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Axis numerals ~40-45% larger than original relative to unit (zoom-verified, glyph_ratio 1.43)."
+ },
+ "413_1": {
+  "verdict": "fault",
+  "issues": [
+   "cutoff-left",
+   "cutoff-right"
+  ],
+  "note": "x-axis about 1.5 units shorter on both sides than original (barely clears circle; original shows several extra ticks)."
+ },
+ "430_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "glyph_ratio 0.42: our 1/0/A/B/f/g labels clearly smaller than original."
+ },
+ "435_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "glyph_ratio 1.47: pi/3 fraction and 0/1 clearly larger than original."
+ },
+ "439_7": {
+  "verdict": "fault",
+  "issues": [
+   "collision"
+  ],
+  "note": "No original; exponential curve passes through the y-axis '1' label (curve flat near y=1)."
+ },
+ "481_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "glyph_ratio 1.5: axis numbers (4,3,2,1,-2,-1) clearly bigger than original."
+ },
+ "487_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big",
+   "cutoff-left"
+  ],
+  "note": "glyph_ratio 4.04: huge x/y/0/1/2 labels; negative x-axis missing vs original (axis starts at origin)."
+ },
+ "488_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "glyph_ratio 1.42: 1/0/1 labels noticeably larger than original's small numerals."
+ },
+ "528_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Multi-panel g1: 0/1/y=f(x) labels ~half the relative size of original panel"
+ },
+ "528_2": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Multi-panel g2: same base figure, labels ~half relative size vs original"
+ },
+ "528_3": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Multi-panel g3: labels clearly smaller relative to grid than original"
+ },
+ "528_4": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Multi-panel g4: labels clearly smaller relative to grid than original"
+ },
+ "528_5": {
+  "verdict": "fault",
+  "issues": [
+   "labels-small"
+  ],
+  "note": "Multi-panel g5: labels clearly smaller relative to grid than original"
+ },
+ "532_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Axis numbers and vector labels ~1.5-2x relative size of original (glyph_ratio 2.25)"
+ },
+ "537_1": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "Curve zoomed-in vs original: point A and branch extremes sit ~2x farther from origin relative to view; strokes very thin/gray vs bold original"
+ },
+ "556_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big",
+   "other"
+  ],
+  "note": "y-axis far too long (esp. below 0) making portrait figure vs landscape original; axis numbers ~1.7x relative size"
+ },
+ "599_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "0/1/x/y labels ~3x relative size of original (glyph_ratio 3.23), 210-style fault"
+ },
+ "624_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Parabola+line geometry matches but 0/x/y labels ~1.6-2x relative size of original"
+ },
+ "625_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "Grid matches but 1/0/1 axis numbers ~1.9x relative size of original"
+ },
+ "660_1": {
+  "verdict": "fault",
+  "issues": [
+   "other"
+  ],
+  "note": "Numbering scheme differs: original labels every integer on both axes (incl. bold 4 at asymptote); ours labels only every 5 (and 2/5/8 on y)"
+ },
+ "773_1": {
+  "verdict": "fault",
+  "issues": [
+   "labels-big"
+  ],
+  "note": "glyph_ratio 1.66: our 0/1/x/y labels clearly larger relative to figure than the original's small labels"
+ }
+}
