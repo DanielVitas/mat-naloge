@@ -3939,3 +3939,22 @@ button.status-badge:hover { filter: brightness(0.97); }
 .page-panel[data-panel="matura"] > .collection-l1[open] > summary {
   background: transparent;
 }
+
+/* Figures with a `% @size w=.. x=..` marker: same relative width and
+   horizontal position as on the original exam page (fractions of the text
+   column). On narrow screens fall back to the default fill-the-column look. */
+@media (min-width: 641px) {
+  .preview-box .tex-tikz.tex-tikz-sized:not(.is-locked) {
+    width: var(--fig-w); margin-left: var(--fig-x); margin-right: 0;
+    box-sizing: border-box;
+  }
+  .preview-box .tex-tikz.tex-tikz-sized.is-locked { margin-left: var(--fig-x); margin-right: 0; }
+  .preview-box .tex-tikz.tex-tikz-sized img,
+  .preview-box .tex-tikz.tex-tikz-sized svg {
+    width: 100%; max-width: none; max-height: none; height: auto;
+  }
+}
+
+/* Tables inside flushleft sit at the left edge like in the original. */
+.preview-box .tex-flushleft .tex-tabular, .finishing-block-body .tex-flushleft .tex-tabular { margin-left: 0; }
+.preview-box .tex-flushleft .tex-tabular-scroll { text-align: left; }

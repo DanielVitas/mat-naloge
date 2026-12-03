@@ -1948,8 +1948,16 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
       initial = `<span class="tikz-loading">rendering TikZ…</span>`;
     }
     const origAttr = origUrl ? ` data-tikz-orig="${origUrl}"` : '';
-    const cls = 'tex-tikz' + (showOrig ? ' using-orig' : '');
-    return `<div class="${cls}" data-tikz-idx="${tikzIdx}" data-tikz-src="${enc}"${origAttr}>${initial}</div>`;
+    // Optional size marker inside the TikZ source: `% @size w=0.42 x=0.31`
+    // = figure width and left offset as fractions of the text-column width
+    // of the original exam page. Figures carrying it are shown at the same
+    // relative size and horizontal position as in the original.
+    const sz = match.match(/%\s*@size\s+w=([\d.]+)\s+x=([\d.]+)/);
+    const sizeAttr = sz
+      ? ` style="--fig-w:${(Math.min(1, +sz[1]) * 100).toFixed(1)}%;--fig-x:${(Math.max(0, Math.min(1 - Math.min(1, +sz[1]), +sz[2])) * 100).toFixed(1)}%"`
+      : '';
+    const cls = 'tex-tikz' + (showOrig ? ' using-orig' : '') + (sz ? ' tex-tikz-sized' : '');
+    return `<div class="${cls}" data-tikz-idx="${tikzIdx}" data-tikz-src="${enc}"${origAttr}${sizeAttr}>${initial}</div>`;
   });
 
   // Track the most-recent \arraystretch value so a fill-in table (e.g.
@@ -2028,7 +2036,7 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
         // fixed widths to percentages of their sum so the table fills the
         // panel at the original's column proportions (with table-layout:fixed).
         let pct = null;
-        if (colMeta.length && colMeta.every(m => m.kind === 'p' && m.width && /cm$/.test(m.width))) {
+        if (colMeta.length && colMeta.every(m => (m.kind === 'p' || m.kind === 'm') && m.width && /cm$/.test(m.width))) {
           const cms = colMeta.map(m => parseFloat(m.width));
           const tot = cms.reduce((a, b) => a + b, 0) || 1;
           // Only go full-width when the widths sum to near a full text line
@@ -2064,6 +2072,7 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
             if (mc) {
               const mal = /c/.test(mc[2]) ? 'center' : /r/.test(mc[2]) ? 'right' : null;
               if (mal) styles.push('text-align:' + mal);
+              styles.push('vertical-align:middle');
               const sa = styles.length ? ` style="${styles.join(';')}"` : '';
               return `<td colspan="${mc[1]}"${sa}>${mc[3]}</td>`;
             }
@@ -2076,7 +2085,7 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
                              .replace(/\\centering\s*/g, () => { centered = true; return ''; })
                              .trim();
             const meta = colMeta[startCol];
-            if (meta && meta.kind === 'p' && meta.width) {
+            if (meta && (meta.kind === 'p' || meta.kind === 'm') && meta.width) {
               // Paragraph column. In proportional mode the % fills the panel
               // while min-width keeps the column from collapsing or squishing
               // its content (the .tex-tabular-scroll wrapper handles overflow).
@@ -2084,6 +2093,8 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
               else { styles.push(`width:${meta.width}`); }
               styles.push('white-space:normal');
             }
+            // `m{w}` = vertically centred paragraph column (array package).
+            if (meta && meta.kind === 'm') styles.push('vertical-align:middle');
             // Keep a label + its write-in box on one line (e.g. `d=` box in
             // #267) — don't let the box wrap below the label when the table
             // is squeezed. The cell auto-expands to fit them side by side.
