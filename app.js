@@ -619,104 +619,7 @@ function setExam(arr) {
 }
 
 // Top-bar Collection dropdown (folder icon + selected-problem count).
-function initCollectionBar() {
-  const bar = document.getElementById('collection-bar');
-  if (!bar) return;
-  const btn = bar.querySelector('#collection-toggle');
-  const dd  = bar.querySelector('#collection-dropdown');
-  const cnt = bar.querySelector('#collection-count');
-  function refresh() {
-    const sel = [...getSelected()].sort((a,b) => a-b);
-    cnt.textContent = sel.length;
-    dd.innerHTML = '';
-    if (sel.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'collection-empty';
-      empty.textContent = 'Nothing selected yet.';
-      dd.appendChild(empty);
-      return;
-    }
-    // Header row with "N selected" + Clear-all button. Sits above the
-    // individual problem rows; lives inside the dropdown so it auto-hides
-    // when there's nothing to clear.
-    const header = document.createElement('div');
-    header.className = 'collection-header';
-    const summary = document.createElement('span');
-    summary.className = 'collection-summary';
-    summary.textContent = `${sel.length} selected`;
-    header.appendChild(summary);
-    const clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'collection-clear';
-    clearBtn.textContent = 'Clear';
-    clearBtn.title = 'Remove every problem from the collection';
-    clearBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (sel.length > 1
-          && !confirm(`Clear all ${sel.length} problems from the collection?`)) {
-        return;
-      }
-      setSelected(new Set());
-    });
-    header.appendChild(clearBtn);
-    dd.appendChild(header);
-    const latexMap = window.PROBLEMS_LATEX || {};
-    for (const n of sel) {
-      const row = document.createElement('div');
-      row.className = 'collection-row';
-      const link = document.createElement('a');
-      link.href = `problems/${String(n).padStart(3,'0')}.html`;
-      link.className = 'collection-link';
-      const numEl = document.createElement('span');
-      numEl.className = 'collection-num';
-      numEl.textContent = `${n}.`;
-      link.appendChild(numEl);
-      const previewEl = document.createElement('span');
-      previewEl.className = 'collection-preview';
-      const data = latexMap[n] || latexMap[String(n)];
-      if (data) {
-        renderProblemBody(previewEl, {
-          n: n, latex: data.latex || '',
-          tikzCount: data.tikz_count || 0,
-          bodyImage: data.body_image,
-          tikzOriginals: data.tikz_originals || [],
-        });
-      } else {
-        previewEl.textContent = '…';
-      }
-      link.appendChild(previewEl);
-      row.appendChild(link);
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.className = 'collection-remove';
-      x.textContent = '×';
-      x.title = 'Remove from selection';
-      x.addEventListener('click', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        removeSelected(n);
-      });
-      row.appendChild(x);
-      dd.appendChild(row);
-    }
-    if (window.MathJax && window.MathJax.typesetPromise) {
-      window.MathJax.typesetPromise([dd]).catch(() => {});
-    }
-  }
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    dd.hidden = !dd.hidden;
-  });
-  document.addEventListener('click', (e) => {
-    if (!bar.contains(e.target)) dd.hidden = true;
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') dd.hidden = true;
-  });
-  window.addEventListener('selection-changed', refresh);
-  window.addEventListener('storage', refresh);   // reflect cross-tab edits
-  refresh();
-}
+function initCollectionBar() {}
 
 // Bump this number every time the build-side bbox computation changes
 // (frame-stripping, header detection, anything that moves the default
@@ -728,61 +631,12 @@ function initCollectionBar() {
 const BBOX_MIGRATION_VERSION = 6;
 const BBOX_MIGRATION_KEY     = 'bbox-migration-version';
 
-function migrateLocalBboxes() {
-  const stored = parseInt(localStorage.getItem(BBOX_MIGRATION_KEY) || '0', 10);
-  if (stored >= BBOX_MIGRATION_VERSION) return;     // already migrated
-  // 1. Drop local prob-N overrides.
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k || !k.startsWith('prob-')) continue;
-    let s;
-    try { s = JSON.parse(localStorage.getItem(k)); } catch { continue; }
-    if (!s) continue;
-    let dirty = false;
-    if ('bbox' in s)   { delete s.bbox;   dirty = true; }
-    if ('bboxes' in s) { delete s.bboxes; dirty = true; }
-    if (dirty) {
-      if (Object.keys(s).length === 0) localStorage.removeItem(k);
-      else                              localStorage.setItem(k, JSON.stringify(s));
-    }
-  }
-  // 2. Strip stale bbox/bboxes from the in-memory REMOTE_DATA copy too
-  // — without this, a pushed bbox from BEFORE the new refinement
-  // landed continues to win over the freshly computed default. We
-  // mutate REMOTE_DATA in place so effectiveState() falls through to
-  // meta.bbox_default. (data.json on the server is also wiped before
-  // shipping the new build; this is the safety net for clients that
-  // grab a stale data.json from a CDN cache.)
-  if (REMOTE_DATA) {
-    for (const k of Object.keys(REMOTE_DATA)) {
-      const v = REMOTE_DATA[k];
-      if (v && typeof v === 'object') {
-        if ('bbox' in v)   delete v.bbox;
-        if ('bboxes' in v) delete v.bboxes;
-      }
-    }
-  }
-  localStorage.setItem(BBOX_MIGRATION_KEY, String(BBOX_MIGRATION_VERSION));
-}
+function migrateLocalBboxes() {}
 
 // Drop any topics from localStorage that aren't in the current vocabulary.
 // Runs once on init for every prob-N entry so legacy entries (e.g. an old
 // "Complex numbers" string) disappear without manual intervention.
-function migrateLocalTopics() {
-  const known = new Set(ALL_TOPICS);
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k || !k.startsWith('prob-')) continue;
-    let s;
-    try { s = JSON.parse(localStorage.getItem(k)); } catch { continue; }
-    if (!s || !Array.isArray(s.topics)) continue;
-    const cleaned = s.topics.filter(t => known.has(t));
-    if (cleaned.length === s.topics.length) continue;   // already clean
-    if (cleaned.length === 0) delete s.topics;
-    else                      s.topics = cleaned;
-    localStorage.setItem(k, JSON.stringify(s));
-  }
-}
+function migrateLocalTopics() {}
 
 const GH = {
   owner: 'DanielVitas',
@@ -824,16 +678,7 @@ function setExportOnlyMode(on) {
 }
 // Anyone is "signed in" if they have a GitHub token OR are in export-only mode
 // with a saved name.
-function isSignedIn() { return !!getToken() || (isExportOnlyMode() && !!getName()); }
-
-// ---- Display-name layer ---------------------------------------------------
-// Display names are keyed by GitHub login and live at top-level data.json
-// under `display_names: { <login>: <name> }`. Local unsynced edits live in
-// `gh-display-names` localStorage as the same shape.
-function getDisplayNamesLocal() {
-  try { return JSON.parse(localStorage.getItem('gh-display-names') || '{}'); }
-  catch { return {}; }
-}
+function isSignedIn() { return false; }
 function setDisplayNamesLocal(map) {
   if (map && Object.keys(map).length) {
     localStorage.setItem('gh-display-names', JSON.stringify(map));
@@ -887,15 +732,7 @@ function setMyDisplayName(name) {
   setDisplayNamesLocal(local);
 }
 
-async function fetchRemoteData() {
-  // Read data.json directly off the deployed site (no auth needed).
-  try {
-    const r = await fetch('data.json?_=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) { REMOTE_DATA = {}; return REMOTE_DATA; }
-    REMOTE_DATA = await r.json();
-  } catch { REMOTE_DATA = {}; }
-  return REMOTE_DATA;
-}
+async function fetchRemoteData() { REMOTE_DATA = {}; return REMOTE_DATA; }
 
 async function fetchRemoteSha() {
   // Use authenticated API to learn the file sha (needed for an update).
@@ -914,11 +751,7 @@ async function fetchRemoteSha() {
 }
 
 // Merge layers: remote -> local. Returns the effective state for problem id.
-function effectiveState(id) {
-  const r = REMOTE_DATA && REMOTE_DATA[id] ? REMOTE_DATA[id] : {};
-  const l = loadState(id);
-  return { ...r, ...l };
-}
+function effectiveState(id) { return {}; }
 
 // ---------- Approval-only filter for signed-out viewers --------------------
 // Signed-out viewers see ONLY problems that have at least one approver, so
@@ -954,83 +787,13 @@ function setShowUnapprovedFlag(v)  { setShowOnlyApprovedFlag(!v); }
 // (either with token OR export-only name) skip the filter entirely;
 // signed-out viewers see everything by default and only see the
 // approved subset when they've opted in via the toggle.
-function shouldShowProblem(id) {
-  if (typeof isSignedIn === 'function' ? isSignedIn() : !!getToken()) return true;
-  if (!showOnlyApprovedFlag()) return true;   // default: show all
-  return isApproved(id);
-}
+function shouldShowProblem(id) { return true; }
 
 // Apply the filter to every pre-rendered card on the current page, then
 // recompute the visible-count badges on <details> summaries and the page
 // tabs. Idempotent — safe to call after every relevant state change
 // (sign-in, sign-out, toggle flip, approval-chip click).
-function applyApprovalFilter() {
-  const wraps = document.querySelectorAll('.search-result-wrap[data-id]');
-  wraps.forEach(w => {
-    const id = w.dataset.id;
-    const show = shouldShowProblem(id);
-    w.classList.toggle('unapproved-hidden', !show);
-  });
-  // <details> summary counts: each .collection has a <summary> with
-  // a <span class="count">(N)</span> showing the full size. We replace
-  // the rendered number with the visible count and stash the total in a
-  // data attribute so the original value survives.
-  document.querySelectorAll('details.collection').forEach(d => {
-    const span = d.querySelector(':scope > summary .count');
-    if (!span) return;
-    if (!span.dataset.total) {
-      const m = span.textContent.match(/\d+/);
-      if (m) span.dataset.total = m[0];
-    }
-    // Count unique problem IDs visible inside this collection (a problem
-    // can repeat across season/level subtrees — the index emits one card
-    // per slot, but the "total" shown on a parent only counts unique ids).
-    const seen = new Set();
-    d.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
-      if (!w.classList.contains('unapproved-hidden')) seen.add(w.dataset.id);
-    });
-    span.textContent = `(${seen.size})`;
-  });
-  // Page-tab counts (the top "Matura (N) / Textbook (N)" buttons).
-  document.querySelectorAll('.page-tab[data-tab]').forEach(btn => {
-    const span = btn.querySelector('.count');
-    if (!span) return;
-    if (!span.dataset.total) {
-      const m = span.textContent.match(/\d+/);
-      if (m) span.dataset.total = m[0];
-    }
-    const tab = btn.dataset.tab;
-    const panel = document.querySelector(`section.page-panel[data-panel="${tab}"]`);
-    if (!panel) return;
-    const seen = new Set();
-    panel.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
-      if (!w.classList.contains('unapproved-hidden')) seen.add(w.dataset.id);
-    });
-    span.textContent = `(${seen.size})`;
-  });
-  // Browse-mode tab counts (Problems-page "Po temah (N) / Seznam (N)").
-  // Each tab's panel holds one full layout of every problem — so the
-  // visible-unique count across the panel reflects the filtered total.
-  document.querySelectorAll('.browse-mode-tab[data-mode]').forEach(btn => {
-    const span = btn.querySelector('.count');
-    if (!span) return;
-    if (!span.dataset.total) {
-      const m = span.textContent.match(/\d+/);
-      if (m) span.dataset.total = m[0];
-    }
-    const mode = btn.dataset.mode;
-    const panel = document.querySelector(
-      `section.browse-mode-panel[data-mode="${mode}"]`);
-    if (!panel) return;
-    const seen = new Set();
-    panel.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
-      if (!w.classList.contains('unapproved-hidden')) seen.add(w.dataset.id);
-    });
-    span.textContent = `(${seen.size})`;
-  });
-  // Search page: notify listeners so they can re-render their result list.
-  window.dispatchEvent(new CustomEvent('approval-filter-changed'));
-}
+function applyApprovalFilter() {}
 
 // Return the effective topics for a problem given build-time defaults.
 // Priority: localStorage.topics > remote.topics > meta.topics (defaults).
@@ -1131,71 +894,7 @@ function exportChangesAsJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function pushChanges() {
-  const tok = getToken();
-  if (!tok) {
-    alert('Set your GitHub Personal Access Token first (the row above).');
-    return false;
-  }
-  // Make sure we have remote and its current sha
-  if (!REMOTE_DATA) await fetchRemoteData();
-  await fetchRemoteSha();
-
-  // Merge remote + local. Local wins on conflicting keys.
-  const merged = JSON.parse(JSON.stringify(REMOTE_DATA || {}));
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k || !k.startsWith('prob-')) continue;
-    const id = k.replace('prob-', '');
-    let local;
-    try { local = JSON.parse(localStorage.getItem(k)); } catch { continue; }
-    if (!local) continue;
-    merged[id] = { ...(merged[id] || {}), ...local };
-  }
-  // Merge display_names map (local overrides win).
-  const mergedNames = { ...(merged.display_names || {}), ...getDisplayNamesLocal() };
-  // Drop empty strings — they mean "fall back to login".
-  for (const k of Object.keys(mergedNames)) {
-    if (!mergedNames[k]) delete mergedNames[k];
-  }
-  if (Object.keys(mergedNames).length) merged.display_names = mergedNames;
-
-  const json = JSON.stringify(merged, null, 2);
-  // utf-8 safe base64 encode
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-  const body = {
-    message: `update data.json (${new Date().toISOString().replace('T',' ').slice(0,16)})`,
-    content: b64,
-    branch: GH.branch,
-  };
-  if (REMOTE_DATA_SHA) body.sha = REMOTE_DATA_SHA;
-
-  const r = await fetch(GH.api(), {
-    method: 'PUT',
-    headers: {
-      'Accept': 'application/vnd.github+json',
-      'Authorization': `Bearer ${tok}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    alert('Push failed (' + r.status + '): ' + t.slice(0, 200));
-    return false;
-  }
-  // Success — clear local overrides; the page will reload and pull the new
-  // remote state.
-  for (let i = localStorage.length - 1; i >= 0; i--) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('prob-')) localStorage.removeItem(k);
-  }
-  setDisplayNamesLocal({});
-  alert('Pushed. GitHub Pages will redeploy in ~30 s.');
-  // give Pages a moment, then reload
-  setTimeout(() => location.reload(), 1500);
-  return true;
-}
+async function pushChanges() {}
 
 // Validate a token by fetching /user; returns the GitHub login on success.
 async function fetchGithubLogin(token) {
@@ -1213,11 +912,7 @@ async function fetchGithubLogin(token) {
 // Always (re)fetch the reviewer name from GitHub /user. This ensures the
 // name shown in the UI and used for approvals is the authoritative GitHub
 // login, even if a stale value is cached from a previous version of the app.
-async function ensureNameFromToken() {
-  if (!getToken()) return;
-  const login = await fetchGithubLogin(getToken());
-  if (login && login !== getName()) setName(login);
-}
+async function ensureNameFromToken() {}
 
 // Top-left hamburger menu (shared between index and problem pages).
 function initMenuBar() {
@@ -1481,399 +1176,7 @@ function bindPageTabs(defaultName) {
 }
 
 // Wire up the GitHub-sync UI block (shared between index and problem pages).
-function initSyncBar() {
-  const bar = document.getElementById('gh-sync');
-  if (!bar) return;
-
-  const signedOut       = bar.querySelector('#gh-signed-out');
-  const signedIn        = bar.querySelector('#gh-signed-in');
-  const signinBtn       = bar.querySelector('#gh-signin-btn');
-  const signinDropdown  = bar.querySelector('#gh-signin-dropdown');
-  const tokenInput      = bar.querySelector('#gh-token-input');
-  const setBtn          = bar.querySelector('#gh-set-token');
-  const cancelSigninBtn = bar.querySelector('#gh-cancel-signin');
-  const pushBtn         = bar.querySelector('#gh-push');
-  const menuBtn         = bar.querySelector('#gh-menu-btn');
-  const userDropdown    = bar.querySelector('#gh-user-dropdown');
-  const menuView        = bar.querySelector('#gh-menu-view');
-  const displayForm     = bar.querySelector('#gh-display-form');
-  const displayInput    = bar.querySelector('#gh-display-input');
-  const displaySaveBtn  = bar.querySelector('#gh-display-save');
-  const displayCancelBtn= bar.querySelector('#gh-display-cancel');
-  const displayEditBtn  = bar.querySelector('#gh-display-edit');
-  const displayNameEl   = bar.querySelector('#gh-display-name');
-  const loginRowEl      = bar.querySelector('#gh-login-row');
-  const usernameSpan    = bar.querySelector('#gh-username');
-  const clearBtn        = bar.querySelector('#gh-clear-token');
-  const approvalToggle  = bar.querySelector('#approval-filter-toggle');
-  const discardBtn      = bar.querySelector('#gh-discard');
-
-  // ----- Approval-only toggle (signed-out only) ---------------------------
-  // Default: filter OFF (show everything). User can opt in to
-  // "Le potrjene" (approved-only) by clicking the toggle.
-  // aria-pressed === 'true'  → filter ON  (only approved problems)
-  // aria-pressed === 'false' → showing everything (default)
-  function syncApprovalToggleUI() {
-    if (!approvalToggle) return;
-    const on = showOnlyApprovedFlag();
-    approvalToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const label = approvalToggle.querySelector('.approval-filter-label');
-    if (label) label.textContent = on ? 'Potrjene naloge' : 'Vse naloge';
-    approvalToggle.title = on
-      ? 'Prikazane so le naloge, ki jih je potrdil ocenjevalec. Klikni za prikaz vseh.'
-      : 'Prikazane so vse naloge. Klikni za prikaz le potrjenih.';
-  }
-  if (approvalToggle) {
-    approvalToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setShowOnlyApprovedFlag(!showOnlyApprovedFlag());
-      syncApprovalToggleUI();
-      applyApprovalFilter();
-    });
-    syncApprovalToggleUI();
-  }
-
-  function showMenu() {
-    if (menuView)    menuView.hidden    = false;
-    if (displayForm) displayForm.hidden = true;
-  }
-  function showDisplayForm() {
-    if (menuView)    menuView.hidden    = true;
-    if (displayForm) displayForm.hidden = false;
-    const me = getName();
-    const map = effectiveDisplayNames();
-    displayInput.value = me ? (map[me] || '') : '';
-    setTimeout(() => displayInput.focus(), 0);
-  }
-  function closeDropdowns() {
-    signinDropdown.hidden = true;
-    userDropdown.hidden = true;
-    showMenu();
-  }
-  // Variant that ALSO closes the hamburger menu. Use this only after a
-  // successful sign-in (the menu's Prijava is what got the user here, so
-  // dismissing the menu alongside the dropdown is the natural finish).
-  // Don't use it when the user is just opening/toggling the dropdown
-  // FROM the menu — leaving the menu visible keeps a clear anchor.
-  function closeDropdownsAndMenu() {
-    closeDropdowns();
-    const menuDd = document.getElementById('menu-dropdown');
-    if (menuDd) menuDd.hidden = true;
-  }
-  function refresh() {
-    const hasToken = !!getToken();
-    const exportOnly = isExportOnlyMode() && !!getName() && !hasToken;
-    const signedIn_  = hasToken || exportOnly;
-    signedOut.hidden = signedIn_;
-    signedIn.hidden  = !signedIn_;
-    // Toggle body-level classes so other CSS/JS can branch on auth state.
-    document.body.classList.toggle('signed-in', signedIn_);
-    document.body.classList.toggle('export-only', exportOnly);
-    if (!signedIn_) document.body.classList.remove('show-latex');
-    // Broadcast so the hamburger menu's Prijava item can update its
-    // hidden state. (`storage` events only fire across tabs, not within
-    // the same tab after a programmatic setName.)
-    window.dispatchEvent(new CustomEvent('signin-changed'));
-    if (signedIn_) {
-      const login = getName();
-      const dn = login ? displayNameFor(login) : '…';
-      if (displayNameEl) displayNameEl.textContent = dn;
-      if (usernameSpan)  usernameSpan.textContent  = login || '…';
-      if (loginRowEl) {
-        // Only show the @login row when signed in with a GitHub token
-        // AND the display name differs from the GitHub login. Name-only
-        // (export-only) sign-in has no GitHub login — the "login" we
-        // store is just the typed name, so the @row would be redundant.
-        const showLogin = hasToken && login && dn && dn !== login;
-        loginRowEl.parentElement.style.display = showLogin ? '' : 'none';
-      }
-    }
-    const n = Object.keys(pendingChanges()).length;
-    // Push button: visible only when signed in WITH a GitHub token. In
-    // export-only mode the wrapper hides it via CSS .export-only rule.
-    pushBtn.disabled = !hasToken || n === 0;
-    pushBtn.textContent = n === 0
-      ? '⬆ Potisni'
-      : `⬆ Potisni (${n})`;
-    // Export (JSON) button: built lazily next to Push, only shown in
-    // export-only mode. Click serializes pendingChanges() to a download.
-    let exportBtn = bar.querySelector('#gh-export-changes');
-    if (!exportBtn && pushBtn.parentNode) {
-      exportBtn = document.createElement('button');
-      exportBtn.type = 'button';
-      exportBtn.id = 'gh-export-changes';
-      exportBtn.className = 'primary pdf-split-main';
-      exportBtn.addEventListener('click', exportChangesAsJSON);
-      pushBtn.parentNode.insertBefore(exportBtn, pushBtn);
-    }
-    if (exportBtn) {
-      exportBtn.hidden = !exportOnly;
-      exportBtn.disabled = n === 0;
-      exportBtn.textContent = n === 0
-        ? '⬇ Izvozi'
-        : `⬇ Izvozi (${n})`;
-    }
-    pushBtn.hidden = exportOnly;
-    if (discardBtn) {
-      discardBtn.hidden = !signedIn_ || n === 0;
-      discardBtn.title  = `Discard ${n} unpushed edit${n === 1 ? '' : 's'}`;
-    }
-    // Approvers chip + outdated badge depend on the signed-in state, so
-    // re-render them whenever the auth state changes.
-    if (typeof window.refreshApprovalChip === 'function') {
-      window.refreshApprovalChip();
-    }
-    // Hamburger-menu Sign in entry depends on the same state.
-    if (typeof window.refreshMenuSignin === 'function') {
-      window.refreshMenuSignin();
-    }
-    // Approval filter visibility depends on auth state — re-apply so
-    // signed-in users always see everything and the visible counts
-    // refresh accordingly. (Safe to call even when no filtered DOM
-    // exists; the function just iterates a 0-length NodeList.)
-    applyApprovalFilter();
-  }
-
-  // ----- Sign in flow -----
-  signinBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = !signinDropdown.hidden;
-    closeDropdowns();
-    signinDropdown.hidden = open;          // toggle
-    if (!signinDropdown.hidden) {
-      // Auto-focus the input of whatever tab is currently active so
-      // the user can start typing immediately. Default tab is "name",
-      // so most opens drop the cursor straight into the name field.
-      const activeTab = (typeof activeSigninTab === 'function')
-        ? activeSigninTab() : 'name';
-      const target = activeTab === 'name' ? nameInput : tokenInput;
-      if (target) setTimeout(() => target.focus(), 0);
-    }
-  });
-  cancelSigninBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    signinDropdown.hidden = true;
-    tokenInput.value = '';
-  });
-  // Name/Key tabs in the sign-in dropdown. The active tab determines
-  // which sign-in mode (export-only by name vs GitHub PAT) the form uses.
-  const nameInput     = bar.querySelector('#gh-name-input');
-  const signinTabs    = bar.querySelectorAll('.gh-signin-tab[data-signin-tab]');
-  const signinPanels  = bar.querySelectorAll('.gh-signin-tab-panel[data-signin-panel]');
-  function activeSigninTab() {
-    const t = bar.querySelector('.gh-signin-tab.active[data-signin-tab]');
-    return t ? t.dataset.signinTab : 'name';
-  }
-  signinTabs.forEach(t => {
-    t.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const tab = t.dataset.signinTab;
-      signinTabs.forEach(b => {
-        const on = b.dataset.signinTab === tab;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      signinPanels.forEach(p => {
-        p.hidden = p.dataset.signinPanel !== tab;
-      });
-      const focusEl = tab === 'name' ? nameInput : tokenInput;
-      if (focusEl) setTimeout(() => focusEl.focus(), 0);
-    });
-  });
-  setBtn.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    if (activeSigninTab() === 'name') {
-      // Export-only sign-in: just save the name.
-      const nm = (nameInput && nameInput.value || '').trim();
-      if (!nm) { alert('Enter your name first.'); return; }
-      setExportOnlyMode(true);
-      setToken('');
-      setName(nm);
-      if (nameInput) nameInput.value = '';
-      tokenInput.value = '';
-      closeDropdownsAndMenu();
-      refresh();
-      return;
-    }
-    // Key tab → GitHub token flow.
-    const v = tokenInput.value.trim();
-    if (!v) { alert('Paste your token first.'); return; }
-    setBtn.disabled = true;
-    setBtn.textContent = 'Verifying…';
-    const login = await fetchGithubLogin(v);
-    setBtn.disabled = false;
-    setBtn.textContent = 'Sign in';
-    if (!login) {
-      alert('Could not validate token (GitHub /user returned an error). Check the token and try again.');
-      return;
-    }
-    setExportOnlyMode(false);
-    setToken(v);
-    setName(login);
-    tokenInput.value = '';
-    closeDropdownsAndMenu();
-    refresh();
-  });
-  // Pressing Enter inside either sign-in input submits the form,
-  // same as clicking the Prijava button. Escape closes the dropdown.
-  function wireSigninEnter(inputEl) {
-    if (!inputEl) return;
-    inputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter')  { e.preventDefault(); setBtn.click(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancelSigninBtn.click(); }
-    });
-  }
-  wireSigninEnter(nameInput);
-  wireSigninEnter(tokenInput);
-
-  // ----- Signed-in menu -----
-  menuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = !userDropdown.hidden;
-    closeDropdowns();
-    if (!open) {
-      userDropdown.hidden = false;
-      showMenu();
-    }
-  });
-  if (displayEditBtn) {
-    displayEditBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showDisplayForm();
-    });
-  }
-  // Click the displayed name to rename inline — the bold text turns
-  // contenteditable, the user types, Enter or blur commits, Escape
-  // cancels. No popover, no separate form. (The legacy gh-display-form
-  // is still in the DOM as a fallback but is no longer exposed
-  // anywhere.)
-  if (displayNameEl && displayNameEl.classList.contains('gh-display-clickable')) {
-    let editingOriginal = null;
-    function commitInlineEdit() {
-      if (editingOriginal === null) return;
-      const v = (displayNameEl.textContent || '').trim();
-      displayNameEl.contentEditable = 'false';
-      displayNameEl.classList.remove('is-editing');
-      const before = editingOriginal;
-      editingOriginal = null;
-      if (v && v !== before) {
-        setMyDisplayName(v);
-        refresh();
-        if (typeof window.refreshApprovalChip === 'function') {
-          window.refreshApprovalChip();
-        }
-        if (typeof applyIndexStatuses === 'function') applyIndexStatuses();
-      } else {
-        // Empty or unchanged → restore prior text so we don't
-        // accidentally persist a blank name.
-        displayNameEl.textContent = before;
-      }
-    }
-    function cancelInlineEdit() {
-      if (editingOriginal === null) return;
-      displayNameEl.textContent = editingOriginal;
-      displayNameEl.contentEditable = 'false';
-      displayNameEl.classList.remove('is-editing');
-      editingOriginal = null;
-    }
-    displayNameEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (editingOriginal !== null) return;       // already editing
-      editingOriginal = displayNameEl.textContent || '';
-      displayNameEl.contentEditable = 'true';
-      displayNameEl.classList.add('is-editing');
-      displayNameEl.focus();
-      // Select all so typing immediately replaces the current name.
-      const range = document.createRange();
-      range.selectNodeContents(displayNameEl);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-    });
-    displayNameEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter')  { e.preventDefault(); commitInlineEdit(); displayNameEl.blur(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancelInlineEdit(); displayNameEl.blur(); }
-    });
-    displayNameEl.addEventListener('blur', commitInlineEdit);
-  }
-  if (displaySaveBtn) {
-    displaySaveBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setMyDisplayName(displayInput.value);
-      closeDropdowns();
-      refresh();
-      // Re-render any approval chip currently on screen.
-      if (typeof window.refreshApprovalChip === 'function') {
-        window.refreshApprovalChip();
-      }
-      // Re-colour index cards if we're on the index page.
-      if (typeof applyIndexStatuses === 'function') applyIndexStatuses();
-    });
-  }
-  if (displayCancelBtn) {
-    displayCancelBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showMenu();
-    });
-  }
-  if (displayInput) {
-    displayInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter')  { e.preventDefault(); displaySaveBtn.click(); }
-      if (e.key === 'Escape') { e.preventDefault(); displayCancelBtn.click(); }
-    });
-  }
-  clearBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!confirm('Odjavi se?')) return;
-    setToken(''); setName(''); setExportOnlyMode(false);
-    closeDropdowns();
-    refresh();
-  });
-  pushBtn.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    closeDropdowns();
-    pushBtn.disabled = true;
-    pushBtn.textContent = 'Potiskanje…';
-    const ok = await pushChanges();
-    if (!ok) refresh();
-  });
-  if (discardBtn) {
-    discardBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeDropdowns();
-      const n = Object.keys(pendingChanges()).length;
-      if (n === 0) return;
-      const msg = (n === 1)
-        ? 'Discard 1 unpushed edit? This cannot be undone.'
-        : `Discard ${n} unpushed edits? This cannot be undone.`;
-      if (!confirm(msg)) return;
-      // Drop every prob-* override + the local display-name overrides.
-      // (gh-token / gh-name stay — the sign-in survives.)
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('prob-')) localStorage.removeItem(k);
-      }
-      setDisplayNamesLocal({});
-      // Reload so cards/previews re-render against the cleared state.
-      location.reload();
-    });
-  }
-
-  // Click outside the bar closes any dropdown
-  document.addEventListener('click', (e) => {
-    if (!bar.contains(e.target)) closeDropdowns();
-  });
-  // Escape closes too
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDropdowns();
-  });
-
-  refresh();
-  ensureNameFromToken().then(refresh);
-
-  window.addEventListener('storage', refresh);
-  bar._refresh = refresh;
-}
+function initSyncBar() {}
 
 // ---------------- LaTeX -> HTML (with TikZ SVG substitution) ---------------
 // `hydrateTikz` (default false): pass true when the caller will follow up by
@@ -1981,6 +1284,23 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
         }
         const stretch = pendingStretch;
         pendingStretch = 1.0;
+        // Horizontal rules: hl[i] = a \hline stands above row i (hl[n] = below the
+        // last row). Rows without a rule between them are drawn without one.
+        const hl = [];
+        const dbl = [];   // dbl[i] = a double rule (\hline\hline) stands above row i
+        {
+          const segs = body.split(/\\\\/);
+          let k = 0;
+          segs.forEach(seg => {
+            const t = seg.trim();
+            const lead = /^\\hline/.test(t);
+            const rest = t.replace(/\\hline/g, '').trim();
+            if (/^\\hline\s*\\hline/.test(t)) dbl[k] = true;
+            if (rest) { hl[k] = lead; k++; } else if (lead) { hl[k] = true; }
+          });
+          if (hl[k] === undefined) hl[k] = false;
+          for (let i = 0; i < k; i++) if (hl[i] === undefined) hl[i] = false;
+        }
         body = body.replace(/\\hline/g, '');
         const rows = body.split(/\\\\/).map(r => r.trim()).filter(Boolean);
         const fillin = stretch >= 1.5;
@@ -1990,6 +1310,7 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
         const hasBorders = _spec && _spec.indexOf('|') !== -1;
         let cls = 'tex-tabular' + (fillin ? ' tex-tabular-fillin' : '');
         if (!hasBorders) cls += ' tex-tabular-borderless';
+        if (hasBorders && hl.slice(1, -1).some(v => v === false) && stretch === 1.0) cls += ' tex-tabular-compact';
         const style = (stretch !== 1.0)
           ? ` style="--stretch:${stretch}"`
           : '';
@@ -2046,11 +1367,33 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
             cls += ' tex-tabular-prop';
           }
         }
+        // Fractional widths: every column `p{0.3\textwidth}` / `m{0.5\linewidth}`
+        // → the table is as wide as the sum of the fractions of its container
+        // (the text column or a minipage) and the columns split it in proportion.
+        const fracW = (w) => { const fm = /^([\d.]*)\\(?:text|line)width$/.exec((w || '').trim()); return fm ? parseFloat(fm[1] || '1') : null; };
+        let frac = null, fracTot = 0;
+        if (colMeta.length && colMeta.every(m => m.width && fracW(m.width) !== null)) {
+          frac = colMeta.map(m => fracW(m.width));
+          fracTot = frac.reduce((a, c) => a + c, 0) || 1;
+          cls += ' tex-tabular-frac';
+          cls = cls.replace(' tex-tabular-fillin', '');
+        }
+        const styleAll = (() => {
+          const parts = [];
+          if (stretch !== 1.0 || frac) parts.push(`--stretch:${stretch}`);
+          if (frac) parts.push(`width:${Math.min(100, fracTot * 100).toFixed(2)}%`);
+          return parts.length ? ` style="${parts.join(';')}"` : '';
+        })();
         // Header row = first row whose cells are bold (\textbf): rendered
         // compact while the answer rows below stay tall for fill-in.
-        const headerRow = /\\textbf/.test(rows[0] || '') ? 0 : -1;
-        const out = [`<table class="${cls}"${style}>`];
+        const headerRow = (!frac && /\\textbf/.test(rows[0] || '')) ? 0 : -1;
+        const out = [`<table class="${cls}"${styleAll}>`];
         rows.forEach((r, ri) => {
+          // A strut at the start of a row sets the row's height (so wrapped text
+          // in a tall row stays one block instead of a tall first line).
+          let rowH = null;
+          r = r.replace(/^\\rule\[-?[\d.]+em\]\{0pt\}\{([\d.]+)em\}/, (_m, h) => { rowH = h; return ''; });
+          if (!rowH && frac) r = r.replace(/\\rule\{0pt\}\{([\d.]+)em\}/, (_m, h) => { rowH = h; return ''; });
           const cells = r.split('&').map(c => c.trim());
           // Recognise `\multicolumn{N}{spec}{content}` cells and emit
           // them as <td colspan="N">content</td>. Without this the cell
@@ -2062,12 +1405,16 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
             const startCol = colIdx;
             colIdx += span;
             const styles = [];
+            if (rowH) styles.push('height:calc(' + (parseFloat(rowH) + 0.2).toFixed(2) + 'em - 1px)');
             // Per-boundary vertical rules: drop a cell's left/right border
             // where the colspec has no `|` at that edge (bars[]). Lets
             // `|c|ccc|` keep the line after col 1 but none between options.
             if (hasBorders) {
               if (bars[startCol] === false) styles.push('border-left:none');
               if (bars[startCol + span] === false) styles.push('border-right:none');
+              if (hl[ri] === false) styles.push('border-top:none');
+              if (dbl[ri]) styles.push('border-top:3px double #333');
+              if (hl[ri + 1] === false) styles.push('border-bottom:none');
             }
             if (mc) {
               const mal = /c/.test(mc[2]) ? 'center' : /r/.test(mc[2]) ? 'right' : null;
@@ -2089,12 +1436,14 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
               // Paragraph column. In proportional mode the % fills the panel
               // while min-width keeps the column from collapsing or squishing
               // its content (the .tex-tabular-scroll wrapper handles overflow).
-              if (pct) { styles.push(`width:${pct[startCol]}%`); styles.push(`min-width:${meta.width}`); }
+              if (frac) { styles.push(`width:${(frac[startCol] / fracTot * 100).toFixed(2)}%`); }
+              else if (pct) { styles.push(`width:${pct[startCol]}%`); styles.push(`min-width:${meta.width}`); }
               else { styles.push(`width:${meta.width}`); }
               styles.push('white-space:normal');
             }
             // `m{w}` = vertically centred paragraph column (array package).
             if (meta && meta.kind === 'm') styles.push('vertical-align:middle');
+            if (frac && meta && meta.kind === 'p') styles.push('vertical-align:top');
             // Keep a label + its write-in box on one line (e.g. `d=` box in
             // #267) — don't let the box wrap below the label when the table
             // is squeezed. The cell auto-expands to fit them side by side.
@@ -2113,6 +1462,10 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
       });
   }
 
+  // `\hspace*{0.06\textwidth}` directly before a tabular = left offset of the table.
+  src = src.replace(/\\hspace\*?\{([\d.]+)\\textwidth\}\s*<div class="tex-tabular-scroll">/g,
+    (_, f) => `<div class="tex-tabular-scroll tex-tabx" style="--tabx:${(parseFloat(f) * 100).toFixed(2)}%">`);
+
   // Shared handler for itemize / enumerate (the only difference is the
   // wrapping element, <ul> vs <ol>). Without an enumerate branch the
   // `\begin{enumerate} ... \end{enumerate}` blocks leak through as raw
@@ -2128,7 +1481,7 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
       const matches = [];
       let mm;
       while ((mm = itemRe.exec(body)) !== null) {
-        matches.push({ start: mm.index, end: mm.index + mm[0].length, label: mm[1] || '' });
+        matches.push({ start: mm.index, end: mm.index + mm[0].length, label: mm[1] || '', bare: /^\\item\[\]/.test(mm[0]) });
       }
       const items = [];
       for (let i = 0; i < matches.length; i++) {
@@ -2136,9 +1489,10 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
         const b = (i + 1 < matches.length) ? matches[i + 1].start : body.length;
         const content = body.slice(a.end, b).trim();
         if (!content && !a.label) continue;
+        // `\item[]` = explicitly unlabelled item: no bullet / number, no hanging indent.
         const prefix = a.label
-          ? `<span class="tex-item-label">${a.label}</span> `
-          : '';
+          ? `<span class="tex-item-label${a.label.replace(/<[^>]*>|\\[a-z]+|[{}$]/g, '').length <= 2 ? ' tex-item-short' : ''}">${a.label}</span> `
+          : (a.bare ? '<span class="tex-item-label tex-item-nolabel"></span>' : '');
         items.push(prefix + content);
       }
       const cls = (tag === 'ol') ? 'tex-list tex-list-ordered' : 'tex-list';
@@ -2160,6 +1514,24 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
   src = src.replace(/\\begin\{flushright\}([\s\S]*?)\\end\{flushright\}/g,
     (_, inner) => `<div class="tex-flushright">${inner.trim().replace(/\\\\/g, '<br>')}</div>`);
 
+  // minipage — consecutive `\begin{minipage}[t]{0.45\textwidth}…\end{minipage}`
+  // blocks sit side by side (text beside a figure, figure beside a table),
+  // each as wide as its fraction of the text width; [t]/[c]/[b] = vertical
+  // alignment of the row.
+  src = src.replace(/(?:\\begin\{minipage\}(?:\[[tcb]\])?\{[^{}]*\}[\s\S]*?\\end\{minipage\}[ \t]*(?:\\hfill)?[ \t]*%?[ \t]*\n?)+/g, (run) => {
+    const cells = [];
+    const re = /\\begin\{minipage\}(?:\[([tcb])\])?\{([\d.]*)\\(?:text|line)width\}([\s\S]*?)\\end\{minipage\}/g;
+    let m, al = 't';
+    while ((m = re.exec(run)) !== null) {
+      al = m[1] || 'c';
+      const w = (parseFloat(m[2] || '1') * 100).toFixed(1);
+      const inner = m[3].trim().split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
+        .map(p => /^<(div|table|ul|ol|p)\b/i.test(p) ? p : `<p>${p}</p>`).join('\n');
+      cells.push(`<div class="tex-mp" style="width:${w}%">${inner}</div>`);
+    }
+    return `<div class="tex-cols tex-cols-${al}">${cells.join('')}</div>\n\n`;
+  });
+
   // \namigsplit{<left>}{<right>}  -> two-column dashed "Namig:" callout
   // (the textbook scans put a stacked proportion on the left and the
   // resolved formula on the right). Allows two levels of brace nesting.
@@ -2179,6 +1551,10 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
         `</div>`);
   }
   src = src.replace(/\\textbf\{([^{}]*)\}/g, '<strong>$1</strong>');
+  // {\Large ...} / {\large ...} — larger text (e.g. a worked-example letter in a table).
+  src = src.replace(/\{\\Large\s*([^{}]*)\}/g, '<span style="font-size:1.4em">$1</span>');
+  src = src.replace(/\{\\large\s*([^{}]*)\}/g, '<span style="font-size:1.2em">$1</span>');
+  src = src.replace(/\{\\small\s*([^{}]*)\}/g, '<span style="font-size:0.88em">$1</span>');
   src = src.replace(/\\textit\{([^{}]*)\}/g, '<em>$1</em>');
   src = src.replace(/\\emph\{([^{}]*)\}/g, '<em>$1</em>');
   src = src.replace(/\\textnormal\{([^{}]*)\}/g, '$1');
@@ -2186,13 +1562,34 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
   // \ansbox{W}{H} — an empty write-in answer box W×H cm (matches the blank
   // rectangles/squares the exam prints for handwritten answers, e.g. #243 the
   // d=/a_100 boxes, #267 the missing-term squares). Sized, not content-driven.
+  // \ansfrac{W}{H} — a fraction whose numerator and denominator are empty answer boxes.
+  src = src.replace(/\\ansfrac\{([\d.]+)\}\{([\d.]+)\}/g,
+    '<span class="tex-ansfrac"><span class="tex-ansbox" style="width:$1cm;height:$2cm"></span><span class="tex-ansfrac-bar"></span><span class="tex-ansbox" style="width:$1cm;height:$2cm"></span></span>');
   src = src.replace(/\\ansbox\{([\d.]+)\}\{([\d.]+)\}/g,
     '<span class="tex-ansbox" style="width:$1cm;height:$2cm"></span>');
   // \encircle{...} — oval ring around a worked-example answer (matches the
   // hand-drawn circle the exam uses to mark the solved row in a table).
   src = src.replace(/\\encircle\{([^{}]*)\}/g, '<span class="tex-circled">$1</span>');
+  // \hspace*{f\textwidth} elsewhere — horizontal indent.
+  src = src.replace(/\\hspace\*?\{([\d.]+)\\textwidth\}/g, (_, f) => `<span style="display:inline-block;width:${(parseFloat(f) * 100).toFixed(2)}%"></span>`);
+  // \vspace{H} — vertical gap (answer space between lines, as in the original).
+  // negative \vspace pulls the next block up (used where the site's fixed margins exceed the original gap)
+  src = src.replace(/\\vspace\*?\{-([\d.]+(?:em|cm|mm))\}/g, '<span class="tex-vspace" style="height:0;margin-top:-$1"></span>');
+  src = src.replace(/\\vspace\*?\{([\d.]+(?:em|cm|mm))\}/g, '<span class="tex-vspace" style="height:$1"></span>');
+  // \rule[-D]{0pt}{H} — strut centred on the text line (row height H, text in the middle).
+  src = src.replace(/\\rule\[-?[\d.]+(?:pt|cm|mm|em|ex)\]\{0(?:pt|cm|mm|em)?\}\{([\d.]+(?:cm|mm|pt|em|ex))\}/g,
+    '<span class="tex-strut" style="height:$1;vertical-align:middle"></span>');
+  // \rule{0pt}{H} — invisible strut: gives a table row / line the height H
+  // (answer rows that are taller than the others in the original).
+  src = src.replace(/\\rule\{0(?:pt|cm|mm|em)?\}\{([\d.]+(?:cm|mm|pt|em|ex))\}/g,
+    '<span class="tex-strut" style="height:$1"></span>');
+  // \rule{W}{thin} — an answer line of the given length.
+  src = src.replace(/\\rule\{([\d.]+(?:cm|mm|em))\}\{[\d.]+pt\}/g,
+    '<span class="tex-rule-line" style="width:$1"></span>');
   src = src.replace(/\\rule\{[^{}]+\}\{[^{}]+\}/g, '<span class="tex-rule">_____</span>');
   src = src.replace(/\\renewcommand\{[^{}]+\}\{[^{}]+\}/g, '');
+  // \newline — line break that is safe inside table cells (where `\\` ends the row).
+  src = src.replace(/\\newline\b\s*/g, '<br>');
   src = src.replace(/\\hfill/g, ' ');
   // \qquad MUST be replaced BEFORE \quad, otherwise the \quad rule
   // doesn't actually match (since \qquad starts with \q not \quad — the
@@ -2640,22 +2037,7 @@ function bindCardSectionToggles() {
 // based on the merged remote+local state and the current reviewer name.
 // Cards may have both an "outdated" and an "approved" class — the CSS handles
 // that combination with a half/half gradient.
-function applyIndexStatuses() {
-  const me = getName();
-  document.querySelectorAll('.search-result-wrap[data-id]').forEach(wrap => {
-    const card = wrap.querySelector('.search-result');
-    if (!card) return;
-    const id = wrap.dataset.id;
-    const s = effectiveState(id);
-    card.classList.remove('status-outdated', 'status-approved-me', 'status-approved-other');
-    const approvers = approverList(s.approved_by);
-    if (approvers.length > 0) {
-      if (me && approvers.includes(me)) card.classList.add('status-approved-me');
-      else                              card.classList.add('status-approved-other');
-    }
-    if (s.outdated) card.classList.add('status-outdated');
-  });
-}
+function applyIndexStatuses() {}
 
 // Hovering a card in a .search-results grid can expand the card downward
 // past its row. When the card is in the LAST visible row of the grid, the
@@ -3774,34 +3156,6 @@ async function initProblemPage(meta) {
     previewPane.classList.add('has-edit-latex-overlay');
   }
 
-  // Add a "+ Dodaj v test" button in the same overlay slot, shown only
-  // when signed OUT (the Uredi LaTeX overlay is shown only when signed
-  // IN; these two share the corner). The label flips to "✓ V testu"
-  // once the problem is in the exam, and clicking it again removes it.
-  if (previewPane && !previewPane.querySelector('.add-to-exam-btn')) {
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'add-to-exam-btn';
-    function refreshAddLabel() {
-      const inExam = getExam().includes(meta.n);
-      addBtn.textContent = inExam ? '✓ V testu' : '+ Dodaj v test';
-      addBtn.classList.toggle('in-exam', inExam);
-      addBtn.setAttribute('aria-pressed', inExam ? 'true' : 'false');
-    }
-    addBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const cur = getExam();
-      const has = cur.includes(meta.n);
-      const next = has ? cur.filter(n => n !== meta.n) : [...cur, meta.n];
-      setExam(next);
-      refreshAddLabel();
-    });
-    window.addEventListener('exam-changed', refreshAddLabel);
-    previewPane.appendChild(addBtn);
-    previewPane.classList.add('has-add-exam-overlay');
-    refreshAddLabel();
-  }
-
   // -------- LaTeX --------
   // Textbook problems (and any Matura problem that hasn't been transcribed
   // yet) start with empty LaTeX. We still render the same Preview / LaTeX
@@ -4469,6 +3823,7 @@ async function initProblemPage(meta) {
   }
 
   function renderApprovers() {
+    if (!document.getElementById('approvers')) return;
     const eff       = effectiveState(id);
     const list      = approverList(eff.approved_by);
     const me        = getName();
@@ -4546,6 +3901,7 @@ async function initProblemPage(meta) {
   }
 
   function updateBadge(outdated) {
+    if (!badge) return;
     if (outdated) {
       badge.textContent = '⚠';
       badge.title = 'Transcript needs redoing — click to mark up to date';
@@ -5253,11 +4609,7 @@ async function initSearchPage(opts) {
       return `<div class="search-result-wrap" data-n="${p.n}">
         <div class="search-result-hot-zone" ${dataHref}></div>
         <div class="search-result ${sel && markedClass ? markedClass : ''}">
-          <span class="result-num">${p.n}.</span>
           <div class="result-body" data-id="${p.n}" data-tikz="${p.tikz_count || 0}"></div>
-          <div class="result-actions">
-            <button type="button" class="result-add ${cls}" data-n="${p.n}" ${dis}>${sel ? markedLabel : addLabel}</button>
-          </div>
         </div>
       </div>`;
     }).join('');
@@ -5447,1280 +4799,6 @@ async function initSearchPage(opts) {
 const LEVEL_ORDER_JS = { OR: 0, VR: 1 };
 
 // ---------- Exam page -----------------------------------------------------
-async function initExamPage() {
-  await bootstrapData();
-  await fetchRemoteData();
-  // Phase 2 split (meta vs bodies): make sure bodies have arrived
-  // before we build byN, otherwise body fields (latex, body_image,
-  // tikz_count, tikz_originals) are missing and added problems
-  // render with an empty preview box. The Search page handles this
-  // by re-querying PROBLEMS_LATEX at render-time; Finishing builds
-  // byN once at init, so we must merge bodies in up-front.
-  await bootstrapBodies();
-  initMenuBar();
-  initSyncBar();
-  initCollectionBar();
-  await ensureNameFromToken();
-
-  const PROBLEMS = (window.PROBLEMS || []).slice();
-  const BODIES   = window.PROBLEMS_LATEX || {};
-  const byN = {};
-  for (const p of PROBLEMS) {
-    // Merge meta + body. Body fields (latex, tikz_count, body_image,
-    // tikz_originals) override meta in case both carry the same
-    // key, but for Phase 2 builds only meta has metadata and only
-    // bodies has body content, so the union covers all reads.
-    const bd = BODIES[String(p.n)] || {};
-    byN[p.n] = Object.assign({}, p, bd);
-  }
-
-  // The Exam page used to have Selection + Finishing tabs; the
-  // Selection tab is gone. The page is now a single Finishing view.
-  initFinishing(byN);
-  return;
-
-  function renderProblemRow(p, actions) {
-    // actions: array of { label, onClick, kind (optional), title }
-    const row = document.createElement('div');
-    row.className = 'exam-row';
-    const num = document.createElement('span');
-    num.className = 'result-num';
-    num.textContent = p.n + '.';
-    row.appendChild(num);
-    const body = document.createElement('div');
-    body.className = 'result-body';
-    body.innerHTML = (() => {
-      const ed = effectiveState(p.n);
-      const latex = (ed.latex !== undefined) ? ed.latex : p.latex;
-      return latexToHtml(latex, p.n, p.tikz_count || 0);
-    })();
-    row.appendChild(body);
-    const acts = document.createElement('div');
-    acts.className = 'result-actions';
-    for (const a of actions) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'exam-action ' + (a.kind || '');
-      btn.textContent = a.label;
-      if (a.title) btn.title = a.title;
-      btn.addEventListener('click', a.onClick);
-      acts.appendChild(btn);
-    }
-    row.appendChild(acts);
-    return row;
-  }
-
-  function pickRandomFromSelected(excludeSet) {
-    const sel = [...getSelected()].filter(n => !excludeSet.has(n));
-    if (sel.length === 0) return null;
-    return sel[Math.floor(Math.random() * sel.length)];
-  }
-
-  function renderSelected() {
-    const list = document.getElementById('selected-list');
-    const cnt  = document.getElementById('selected-count');
-    list.innerHTML = '';
-    const sel = [...getSelected()].sort((a,b) => a-b);
-    cnt.textContent = sel.length;
-    if (sel.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'exam-empty';
-      empty.textContent = 'No problems selected. Use the Search tab to add some.';
-      list.appendChild(empty);
-    } else {
-      for (const n of sel) {
-        const p = byN[n];
-        if (!p) continue;
-        const exam = new Set(getExam());
-        list.appendChild(renderProblemRow(p, [
-          { label: exam.has(n) ? 'In exam' : 'Choose →',
-            kind: exam.has(n) ? 'is-disabled' : 'primary',
-            onClick: () => {
-              const cur = getExam();
-              if (cur.includes(n)) return;
-              cur.push(n);
-              setExam(cur);
-              renderAll();
-            } },
-          { label: 'Remove',
-            kind: 'warn',
-            title: 'Remove from selection',
-            onClick: () => { removeSelected(n); } },
-        ]));
-      }
-    }
-    if (window.MathJax && window.MathJax.typesetPromise) {
-      window.MathJax.typesetPromise([list]).catch(() => {});
-    }
-  }
-
-  function renderExam() {
-    const list = document.getElementById('exam-list');
-    const cnt  = document.getElementById('exam-count');
-    list.innerHTML = '';
-    const exam = getExam();
-    cnt.textContent = exam.length;
-    if (exam.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'exam-empty';
-      empty.textContent = 'Empty. Use Choose N random or a problem’s Choose button.';
-      list.appendChild(empty);
-    } else {
-      exam.forEach((n, idx) => {
-        const p = byN[n];
-        if (!p) return;
-        list.appendChild(renderProblemRow(p, [
-          { label: 'Reroll',
-            kind: 'primary',
-            onClick: () => {
-              const cur = getExam();
-              const exclude = new Set(cur.filter((_, i) => i !== idx));
-              const replacement = pickRandomFromSelected(exclude);
-              if (replacement === null) return;
-              cur[idx] = replacement;
-              setExam(cur);
-              renderAll();
-            } },
-          { label: 'Remove',
-            kind: 'warn',
-            title: 'Remove from exam',
-            onClick: () => {
-              const cur = getExam().filter((_, i) => i !== idx);
-              setExam(cur);
-              renderAll();
-            } },
-        ]));
-      });
-    }
-    if (window.MathJax && window.MathJax.typesetPromise) {
-      window.MathJax.typesetPromise([list]).catch(() => {});
-    }
-  }
-
-  function renderAll() {
-    renderSelected();
-    renderExam();
-  }
-  window.addEventListener('selection-changed', renderAll);
-  window.addEventListener('exam-changed', renderAll);
-
-  // "Choose N random problems"
-  document.getElementById('random-btn').addEventListener('click', () => {
-    const n = Math.max(1, parseInt(document.getElementById('random-n').value, 10) || 1);
-    const sel = [...getSelected()];
-    if (sel.length === 0) { alert('No selected problems to choose from.'); return; }
-    // Fisher-Yates shuffle, then take first n
-    for (let i = sel.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [sel[i], sel[j]] = [sel[j], sel[i]];
-    }
-    setExam(sel.slice(0, Math.min(n, sel.length)));
-    renderAll();
-  });
-
-  // "Create an exam" → switch to Finishing tab
-  document.getElementById('create-exam-btn').addEventListener('click', () => {
-    showTab('finishing');
-  });
-
-  renderAll();
-  initFinishing(byN);
-}
-
-// ---------- Exam → Finishing tab -----------------------------------------
-function initFinishing(byN) {
-  const tex     = document.getElementById('finishing-tex');
-  const preview = document.getElementById('finishing-preview');
-  const headAdds = document.getElementById('finishing-heading-adds');
-  if (!tex || !preview) return;
-
-  // Definitions for the heading items shown next to "Preview" when not active.
-  const HEADING_DEFS = [
-    { key: 'title',   label: 'Title' },
-    { key: 'name',    label: 'Ime' },
-    { key: 'surname', label: 'Priimek' },
-    { key: 'points',  label: 'Točke' },
-    { key: 'grade',   label: 'Ocena' },
-  ];
-
-  function renderHeadingAdds() {
-    if (!headAdds) return;
-    headAdds.innerHTML = '';
-    for (const d of HEADING_DEFS) {
-      if (headingState[d.key]) continue;       // already in the heading
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'finishing-heading-add';
-      btn.textContent = '+ ' + d.label;
-      btn.title = 'Add ' + d.label + ' to the heading';
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        headingState[d.key] = true;
-        renderPreview();
-        renderHeadingAdds();
-        regenerateTex();
-      });
-      headAdds.appendChild(btn);
-    }
-  }
-
-  // items: [{n, content}, ...] — the problems in their current order.
-  // gaps:  [{space, pageBreak}, ...] — positional metadata BETWEEN items;
-  //        gaps[i] is the gap drawn before items[i] (gaps[0] is unused/sentinel).
-  // Reordering items[] doesn't touch gaps[] — so the space/page-break
-  // between positions 1 and 2 stays put even if you swap problems 1 and 2.
-  let items = [];
-  let gaps  = [];
-  let lastExamFingerprint = '';
-  // Heading toggles (Title / Name / Surname / Points / Grade) + the
-  // currently-displayed title text (editable through the LaTeX textarea).
-  const headingState = { title: true, name: true, surname: true, points: true, grade: true };
-  let headingTitle = 'Izpit';
-
-  // ─── Persistence across page navigation ─────────────────────────────
-  // The user can edit the title, toggle heading fields, reorder items
-  // and change inter-item gaps. We persist all of that to localStorage
-  // so navigating away (Test → Naloge → Test) preserves the edits.
-  //
-  // Title + heading toggles + latex-pane open state restore unconditionally.
-  // Item order + gaps are keyed by the current exam fingerprint (sorted
-  // list of problem IDs) — if the exam set changes between visits, the
-  // saved order/gaps don't make sense any more and we fall back to the
-  // default (sortBySection).
-  const EXAM_STATE_KEY = 'exam-state-v1';
-  function loadExamState() {
-    try {
-      const raw = localStorage.getItem(EXAM_STATE_KEY);
-      if (!raw) return null;
-      const v = JSON.parse(raw);
-      return (v && typeof v === 'object') ? v : null;
-    } catch { return null; }
-  }
-  function saveExamState() {
-    try {
-      const fp = items.map(it => it.n).sort((a, b) => a - b).join(',');
-      const cur = loadExamState() || {};
-      cur.headingTitle = headingTitle;
-      cur.headingState = Object.assign({}, headingState);
-      cur.latexOpen    = document.body.classList.contains('latex-open');
-      cur.byFp = cur.byFp || {};
-      cur.byFp[fp] = {
-        order: items.map(it => it.n),
-        gaps:  gaps.map(g => ({ space: g.space|0, pageBreak: !!g.pageBreak })),
-      };
-      // Cap byFp size — keep at most the 12 most-recent fingerprints so
-      // localStorage doesn't grow unbounded.
-      const fps = Object.keys(cur.byFp);
-      if (fps.length > 12) {
-        delete cur.byFp[fps[0]];
-      }
-      localStorage.setItem(EXAM_STATE_KEY, JSON.stringify(cur));
-    } catch {}
-  }
-  // Apply heading-level state (title + toggles) at the earliest opportunity
-  // so the first regenerateTex() emits the right LaTeX.
-  (function applyHeadingFromStorage() {
-    const s = loadExamState();
-    if (!s) return;
-    if (typeof s.headingTitle === 'string' && s.headingTitle.trim()) {
-      headingTitle = s.headingTitle;
-    }
-    if (s.headingState && typeof s.headingState === 'object') {
-      ['title','name','surname','points','grade'].forEach(k => {
-        if (typeof s.headingState[k] === 'boolean') headingState[k] = s.headingState[k];
-      });
-    }
-    if (typeof s.latexOpen === 'boolean') {
-      document.body.classList.toggle('latex-open', s.latexOpen);
-    }
-  })();
-
-  function sortBySection(ns) {
-    return [...ns].sort((a, b) => {
-      const sa = ((byN[a]?.section_letters) || ['Z'])[0] || 'Z';
-      const sb = ((byN[b]?.section_letters) || ['Z'])[0] || 'Z';
-      return sa.localeCompare(sb) || (a - b);
-    });
-  }
-
-  function generateHeadingTex() {
-    const lines = [];
-    if (headingState.title) {
-      lines.push('\\begin{center}\n{\\Large\\textbf{' + headingTitle + '}}\n\\end{center}');
-    }
-    // Layout fields in a borderless 2-column tabular: row 1 = Ime/Priimek,
-    // row 2 = Točke/Ocena. Cells that are toggled off render as empty.
-    const cell = (on, label) => on ? `${label}: \\dotfill` : '';
-    const top = [
-      cell(headingState.name,    'Ime'),
-      cell(headingState.surname, 'Priimek'),
-    ];
-    const bot = [
-      cell(headingState.points,  'Točke'),
-      cell(headingState.grade,   'Ocena'),
-    ];
-    const hasTop = top.some(Boolean);
-    const hasBot = bot.some(Boolean);
-    if (hasTop || hasBot) {
-      const rows = [];
-      if (hasTop) rows.push(`${top[0]} & ${top[1]}`);
-      if (hasBot) rows.push(`${bot[0]} & ${bot[1]}`);
-      lines.push(
-        '\\noindent\\begin{tabular*}{\\textwidth}' +
-        '{@{}p{0.45\\textwidth}@{\\extracolsep{\\fill}}p{0.45\\textwidth}@{}}\n' +
-        rows.join(' \\\\[0.5em]\n') + '\n' +
-        '\\end{tabular*}'
-      );
-    }
-    if (lines.length === 0) return '';
-    return lines.join('\n\\bigskip\n') + '\n\n\\bigskip\n\n';
-  }
-
-  // ---- Hint visibility (Finishing tab) -------------------------------------
-  // Per-problem flag persisted in localStorage so a hidden hint stays
-  // hidden across reloads. The KEY is a single object {n: true, ...}
-  // (only entries set to true are stored — undefined means "shown").
-  const HINT_HIDE_KEY = 'exam-hint-hidden-v1';
-  function loadHiddenHintsMap() {
-    try {
-      const raw = localStorage.getItem(HINT_HIDE_KEY);
-      if (!raw) return {};
-      const v = JSON.parse(raw);
-      return (v && typeof v === 'object') ? v : {};
-    } catch { return {}; }
-  }
-  function saveHiddenHintsMap(map) {
-    try { localStorage.setItem(HINT_HIDE_KEY, JSON.stringify(map)); }
-    catch {}
-  }
-  function isHintHidden(n) {
-    if (n == null) return false;
-    return !!loadHiddenHintsMap()[String(n)];
-  }
-  function setHintHidden(n, hide) {
-    if (n == null) return;
-    const m = loadHiddenHintsMap();
-    if (hide) m[String(n)] = true;
-    else      delete m[String(n)];
-    saveHiddenHintsMap(m);
-  }
-  // Match \namig{...} or \namigsplit{...}{...} with up to 2 levels of
-  // balanced braces inside each argument. Same nesting tolerance as the
-  // renderer in latexToHtml so anything that renders gets stripped.
-  const NAMIG_BAL =
-    '(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*';
-  const NAMIG_RE = new RegExp(
-    '\\\\namigsplit\\{' + NAMIG_BAL + '\\}\\s*\\{' + NAMIG_BAL + '\\}' +
-    '|\\\\namig\\{' + NAMIG_BAL + '\\}',
-    'g');
-  function hasNamig(src) {
-    return NAMIG_RE.test(src || '');
-  }
-  function stripNamig(src) {
-    return (src || '').replace(NAMIG_RE, '').replace(/\n{3,}/g, '\n\n').trim();
-  }
-
-  function regenerateTex() {
-    const itemsTex = items.map((item, i) => {
-      let pre = '';
-      if (i > 0) {
-        const g = gaps[i] || { space: 0, pageBreak: false };
-        if (g.pageBreak) pre += '\\newpage\n';
-        if (g.space && g.space > 0) {
-          pre += `\\vspace*{${g.space}pt}\n`;
-        }
-      }
-      const nMarker = item.n ? `% problem ${item.n}\n` : '';
-      let raw = (item.content || '').trim();
-      if (isHintHidden(item.n)) raw = stripNamig(raw);
-      return `${pre}${nMarker}\\item ${raw}`;
-    }).join('\n\n');
-    const doc = `\\documentclass[12pt,a4paper]{article}
-\\usepackage[utf8]{inputenc}
-\\usepackage[T1]{fontenc}
-\\usepackage{lmodern}
-\\usepackage[a4paper,margin=2cm]{geometry}
-\\usepackage{amsmath,amssymb,amsthm}
-\\usepackage{enumitem}
-\\usepackage{tikz}
-\\usetikzlibrary{calc,angles,quotes,intersections,decorations.pathreplacing}
-\\usepackage{graphicx}
-\\pagestyle{empty}
-\\setlength{\\parindent}{0pt}
-\\begin{document}
-${generateHeadingTex()}\\begin{enumerate}[leftmargin=*]
-${itemsTex}
-\\end{enumerate}
-\\end{document}
-`;
-    tex.value = doc;
-    // Every regeneration reflects a real state mutation (title edit,
-    // heading toggle, reorder, gap change, etc.), so this is the right
-    // single chokepoint to persist exam state to localStorage.
-    saveExamState();
-  }
-
-  // Parse the textarea content into items[] (best-effort). Also picks up
-  // the heading title text (so editing "Izpit" in LaTeX flows back into
-  // the preview). Returns true if the enumerate body could be located.
-  function parseTexIntoItems() {
-    // --- Title (everything inside \begin{center}{\Large\textbf{...}}\end{center}) ---
-    const titleM = tex.value.match(
-      /\\begin\{center\}\s*\{\s*\\Large\s*\\textbf\{([^{}]+)\}\s*\}\s*\\end\{center\}/);
-    if (titleM) {
-      headingTitle = titleM[1];
-      headingState.title = true;
-    } else {
-      headingState.title = false;
-    }
-    renderHeadingAdds();
-
-    const m = tex.value.match(/\\begin\{enumerate\}[^\n]*\n([\s\S]*?)\\end\{enumerate\}/);
-    if (!m) return false;
-    const inner = m[1];
-    // Splitting on \item leaves chunks[0] as the preamble (which contains
-    // the "% problem N" comment for the FIRST item) and chunks[i>=1] as
-    // the BODY of item i — but each body's *tail* may also carry the
-    // gap markers (\newpage / \vspace) and the "% problem M" comment for
-    // the NEXT item. Peel that tail off before treating chunk[i] as
-    // content for item i.
-    const chunks = inner.split(/\\item\b\s*/);
-    if (chunks.length < 2) return false;
-    // Pull the FIRST item's "% problem N" out of the preamble.
-    const firstNM = chunks[0].match(/%\s*problem\s+(\d+)\s*\n/);
-    let currentN = firstNM ? parseInt(firstNM[1], 10) : null;
-    const newItems = [];
-    const newGaps  = [];
-    let pendingNewpage = false;
-    let pendingSpace = 0;
-    for (let i = 1; i < chunks.length; i++) {
-      let chunk = chunks[i];
-      // Peel from the END: \newpage, \vspace, "% problem M\n" — repeatedly,
-      // any order. The peeled comment is the marker for the NEXT item.
-      let trailingNewpage = false;
-      let trailingSpace = 0;
-      let nextN = null;
-      while (true) {
-        const cmM = chunk.match(/\s*%\s*problem\s+(\d+)[^\n]*\n?\s*$/);
-        if (cmM) {
-          nextN = parseInt(cmM[1], 10);
-          chunk = chunk.substring(0, chunk.length - cmM[0].length);
-          continue;
-        }
-        const npM = chunk.match(/\s*\\newpage\s*$/);
-        if (npM) {
-          trailingNewpage = true;
-          chunk = chunk.substring(0, chunk.length - npM[0].length);
-          continue;
-        }
-        const vsM = chunk.match(/\s*\\vspace\*?\{\s*(\d+)\s*pt\s*\}\s*$/);
-        if (vsM) {
-          trailingSpace = parseInt(vsM[1], 10);
-          chunk = chunk.substring(0, chunk.length - vsM[0].length);
-          continue;
-        }
-        break;
-      }
-      newItems.push({ n: currentN, content: chunk.trim() });
-      // The previously-buffered "pending" directives describe the gap
-      // BEFORE this just-pushed item.
-      newGaps.push(newItems.length === 1
-        ? { space: 0, pageBreak: false }                // sentinel
-        : { space: pendingSpace, pageBreak: pendingNewpage });
-      pendingNewpage = trailingNewpage;
-      pendingSpace = trailingSpace;
-      currentN = nextN;
-    }
-    items = newItems;
-    gaps  = newGaps;
-    return true;
-  }
-
-  function renderPreview() {
-    preview.innerHTML = '';
-    // Heading section
-    const hh = document.createElement('div');
-    hh.className = 'exam-heading';
-    let any = false;
-    if (headingState.title) {
-      const wrap = document.createElement('div');
-      wrap.className = 'exam-heading-title-wrap';
-      const t = document.createElement('div');
-      t.className = 'exam-heading-title';
-      t.contentEditable = 'true';
-      t.spellcheck = false;
-      t.textContent = headingTitle;
-      // Plain-text editing — strip any pasted formatting & block Enter newlines.
-      t.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); t.blur(); }
-      });
-      t.addEventListener('input', () => {
-        headingTitle = (t.textContent || '').replace(/\s+/g, ' ').trim() || ' ';
-        regenerateTex();
-      });
-      wrap.appendChild(t);
-      const xt = document.createElement('button');
-      xt.type = 'button';
-      xt.className = 'exam-field-remove';
-      xt.title = 'Remove title';
-      xt.textContent = '×';
-      xt.addEventListener('click', (e) => {
-        e.preventDefault();
-        headingState.title = false;
-        renderPreview();
-        renderHeadingAdds();
-        regenerateTex();
-      });
-      wrap.appendChild(xt);
-      hh.appendChild(wrap);
-      any = true;
-    }
-    const fieldDefs = [
-      { key: 'name',    label: 'Ime' },
-      { key: 'surname', label: 'Priimek' },
-      { key: 'points',  label: 'Točke' },
-      { key: 'grade',   label: 'Ocena' },
-    ].filter(d => headingState[d.key]);
-    if (fieldDefs.length > 0) {
-      const fields = document.createElement('div');
-      fields.className = 'exam-heading-fields';
-      for (const d of fieldDefs) {
-        const row = document.createElement('div');
-        row.className = 'exam-heading-field';
-        row.innerHTML =
-          `<span class="exam-field-label">${d.label}:` +
-          `<button type="button" class="exam-field-remove" data-key="${d.key}" title="Remove field">×</button>` +
-          `</span>` +
-          `<span class="exam-field-blank"></span>`;
-        const x = row.querySelector('.exam-field-remove');
-        x.addEventListener('click', (e) => {
-          e.preventDefault();
-          headingState[d.key] = false;
-          renderPreview();
-          renderHeadingAdds();
-          regenerateTex();
-        });
-        fields.appendChild(row);
-      }
-      hh.appendChild(fields);
-      any = true;
-    }
-    if (any) preview.appendChild(hh);
-
-    if (items.length === 0) {
-      // Empty exam — render just the "+ Add a problem" affordance, no
-      // explanatory placeholder text.
-      appendAddBlock();
-      if (window.MathJax && window.MathJax.typesetPromise) {
-        window.MathJax.typesetPromise([preview]).catch(() => {});
-      }
-      return;
-    }
-    items.forEach((item, idx) => {
-      const g = gaps[idx] || { space: 0, pageBreak: false };
-      if (idx > 0) {
-        const sep = document.createElement('div');
-        sep.className = 'finishing-separator';
-        sep.dataset.i = idx;
-        // Space input + Page break button — side by side, Space first.
-        const row = document.createElement('div');
-        row.className = 'finishing-controls-row';
-        const ctrl = document.createElement('span');
-        ctrl.className = 'finishing-space-control';
-        ctrl.innerHTML = `Odmik: <input type="number" min="0" step="1" value="${g.space || 0}" class="space-input"> pt`;
-        const inp = ctrl.querySelector('input');
-        inp.addEventListener('input', (e) => {
-          const v = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
-          gaps[idx].space = v;
-          // Space and Page break are mutually exclusive — but DON'T re-render,
-          // or the input loses focus mid-typing. Patch the DOM in place.
-          if (v > 0 && gaps[idx].pageBreak) {
-            gaps[idx].pageBreak = false;
-            pb.classList.remove('is-active');
-            pb.textContent = '↪ Prelom strani';
-            const line = sep.querySelector('.finishing-page-break-line');
-            if (line) line.remove();
-            const nextBlock = preview.querySelector(
-              `.finishing-block[data-i="${idx}"]`);
-            if (nextBlock) nextBlock.classList.remove('is-page-break');
-          }
-          spacer.style.height = (4 + Math.round(v * 1.333)) + 'px';
-          regenerateTex();
-        });
-        row.appendChild(ctrl);
-        const pb = document.createElement('button');
-        pb.type = 'button';
-        pb.className = 'page-break-toggle' + (g.pageBreak ? ' is-active' : '');
-        pb.textContent = g.pageBreak ? '↪ Prelom strani ✓' : '↪ Prelom strani';
-        pb.addEventListener('click', (e) => {
-          e.preventDefault();
-          const turningOn = !gaps[idx].pageBreak;
-          gaps[idx].pageBreak = turningOn;
-          // Mutual exclusion: turning page break on clears any pt of space.
-          if (turningOn) gaps[idx].space = 0;
-          renderPreview();
-          regenerateTex();
-        });
-        row.appendChild(pb);
-        sep.appendChild(row);
-        // Visible space bar (height in px ≈ pt × 1.333)
-        const spacer = document.createElement('div');
-        spacer.className = 'finishing-space';
-        spacer.style.height = (4 + Math.round((g.space || 0) * 1.333)) + 'px';
-        sep.appendChild(spacer);
-        // Dashed page-break line goes BELOW the controls + spacer.
-        if (g.pageBreak) {
-          const line = document.createElement('div');
-          line.className = 'finishing-page-break-line';
-          sep.appendChild(line);
-        }
-        preview.appendChild(sep);
-      }
-
-      const block = document.createElement('div');
-      block.className = 'finishing-block';
-      if (g.pageBreak) block.classList.add('is-page-break');
-      block.draggable = true;
-      block.dataset.i = idx;
-      const dragH = document.createElement('span');
-      dragH.className = 'drag-handle';
-      dragH.textContent = '⋮⋮';
-      dragH.title = 'Drag to reorder';
-      block.appendChild(dragH);
-      const body = document.createElement('div');
-      body.className = 'finishing-block-body';
-      const meta = (item.n != null) ? byN[item.n] : null;
-      const tikz = meta ? (meta.tikz_count || 0) : 0;
-      const bodyImg = meta ? meta.body_image : undefined;
-      const figOrig = meta ? (meta.tikz_originals || []) : [];
-      const hideHint = isHintHidden(item.n);
-      const rawContent = item.content || '';
-      const hasHint    = hasNamig(rawContent);
-      const renderTex  = hideHint ? stripNamig(rawContent) : rawContent;
-      renderProblemBody(body, {
-        n: item.n, latex: renderTex, tikzCount: tikz,
-        bodyImage: bodyImg,
-        tikzOriginals: figOrig,
-      });
-      // Inline the problem number with the first paragraph (no line break).
-      const numHtml = `<strong class="result-num">${idx + 1}. </strong>`;
-      const firstP = body.querySelector('p');
-      if (firstP) firstP.insertAdjacentHTML('afterbegin', numHtml);
-      else        body.insertAdjacentHTML('afterbegin', numHtml);
-      // If the hint is currently shown, attach a small × inside it so the
-      // user can hide it just like the heading "Title" field. If it's
-      // hidden but the original content has a hint, render a "+ Hint"
-      // affordance below the body.
-      if (!hideHint && hasHint) {
-        const namigEls = body.querySelectorAll('.tex-namig');
-        namigEls.forEach(el => {
-          if (el.querySelector(':scope > .tex-namig-remove')) return;
-          const x = document.createElement('button');
-          x.type = 'button';
-          x.className = 'tex-namig-remove exam-field-remove';
-          x.title = 'Remove hint';
-          x.textContent = '×';
-          x.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setHintHidden(item.n, true);
-            renderPreview();
-            regenerateTex();
-          });
-          el.appendChild(x);
-        });
-      } else if (hideHint && hasHint) {
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'finishing-add-hint';
-        addBtn.textContent = '+ Hint';
-        addBtn.title = 'Show the hint for this problem';
-        addBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setHintHidden(item.n, false);
-          renderPreview();
-          regenerateTex();
-        });
-        body.appendChild(addBtn);
-      }
-      block.appendChild(body);
-      // × button to remove this problem from the exam.
-      const rm = document.createElement('button');
-      rm.type = 'button';
-      rm.className = 'finishing-block-remove exam-field-remove';
-      rm.title = 'Remove this problem from the exam';
-      rm.textContent = '×';
-      rm.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        removeProblemFromExamAt(idx);
-      });
-      block.appendChild(rm);
-      preview.appendChild(block);
-    });
-    // "+ Add a problem" affordance pinned at the end of the preview.
-    appendAddBlock();
-    if (window.MathJax && window.MathJax.typesetPromise) {
-      window.MathJax.typesetPromise([preview]).catch(() => {});
-    }
-  }
-
-  // ---- Exam mutation helpers (preserve user's reordering & gaps) -------
-  // Append a list of problem numbers to items[] (skipping ones already
-  // present), then sync to localStorage WITHOUT triggering refresh's
-  // rebuild-from-scratch logic.
-  function addProblemsToExam(ns) {
-    const existing = new Set(items.map(it => it.n).filter(n => n != null));
-    const fresh = ns.filter(n => !existing.has(n) && byN[n]);
-    if (fresh.length === 0) return 0;
-    for (const n of fresh) {
-      const data = byN[n] || {};
-      const ed = effectiveState(n);
-      const src = (ed.latex !== undefined) ? ed.latex : (data.latex || '');
-      items.push({ n, content: src.trim() });
-      gaps.push({ space: 0, pageBreak: false });
-    }
-    const newExam = items.map(it => it.n).filter(n => n != null);
-    // Bump fingerprint *before* setExam fires the event so refresh() no-ops.
-    lastExamFingerprint = newExam.slice().sort((a, b) => a - b).join(',');
-    setExam(newExam);
-    regenerateTex();
-    renderPreview();
-    return fresh.length;
-  }
-  // Remove the item at `idx` from items[] and gaps[], persist exam.
-  function removeProblemFromExamAt(idx) {
-    if (idx < 0 || idx >= items.length) return;
-    items.splice(idx, 1);
-    gaps.splice(idx, 1);
-    const newExam = items.map(it => it.n).filter(n => n != null);
-    lastExamFingerprint = newExam.slice().sort((a, b) => a - b).join(',');
-    setExam(newExam);
-    regenerateTex();
-    renderPreview();
-  }
-  // Pick N random problem numbers from `pool` (skipping ones already in
-  // the exam), then add them.
-  function addRandomFromPool(pool, n) {
-    const existing = new Set(items.map(it => it.n).filter(x => x != null));
-    const eligible = pool.filter(p => !existing.has(p));
-    if (eligible.length === 0) return 0;
-    // Fisher-Yates
-    const shuffled = eligible.slice();
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return addProblemsToExam(shuffled.slice(0, Math.max(1, n)));
-  }
-
-  // Builds the "Add a problem" pseudo-block at the end of the preview.
-  // Both actions open a fullscreen modal so the user can browse problems
-  // with the same UI as the search page.
-  function appendAddBlock() {
-    // The whole tile is the click target now — opens the search modal.
-    // No inner buttons (Collection is gone; Poišči is implied).
-    const addBlock = document.createElement('button');
-    addBlock.type = 'button';
-    addBlock.className = 'finishing-add-block';
-    addBlock.innerHTML = '<span class="finishing-add-header">+ Dodaj nalogo</span>';
-    addBlock.addEventListener('click', () => openAddProblemModal('search'));
-    preview.appendChild(addBlock);
-  }
-
-  // ---- Modal: "Add a problem" ------------------------------------------
-  function ensureAddProblemModal() {
-    let modal = document.getElementById('add-problem-modal');
-    if (modal) return modal;
-    modal = document.createElement('div');
-    modal.id = 'add-problem-modal';
-    modal.className = 'exam-modal';
-    modal.hidden = true;
-    modal.innerHTML =
-      '<div class="exam-modal-backdrop"></div>' +
-      '<div class="exam-modal-window">' +
-        '<div class="exam-modal-header">' +
-          '<h2 class="exam-modal-title">Dodaj nalogo</h2>' +
-          '<button type="button" class="exam-modal-close" aria-label="Close">×</button>' +
-        '</div>' +
-        '<div class="exam-modal-body"></div>' +
-      '</div>';
-    document.body.appendChild(modal);
-    const close = () => { modal.hidden = true; };
-    modal.querySelector('.exam-modal-backdrop').addEventListener('click', close);
-    modal.querySelector('.exam-modal-close').addEventListener('click', close);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.hidden) close();
-    });
-    return modal;
-  }
-
-  function openAddProblemModal(mode) {
-    const modal = ensureAddProblemModal();
-    const title = modal.querySelector('.exam-modal-title');
-    const body  = modal.querySelector('.exam-modal-body');
-
-    // Collection mode was scrapped — always use the search UI.
-    if (mode === 'collection') mode = 'search';
-    if (false) {
-      title.textContent = 'Add from Collection';
-      body.innerHTML =
-        '<div class="search-results-bar">' +
-          '<div class="search-summary" id="modal-coll-summary">Loading…</div>' +
-          '<span class="add-random-control">' +
-            '<span class="add-random-prefix">+ Add</span>' +
-            '<input type="number" id="modal-coll-rand-n" value="1" min="1" max="999">' +
-            '<span class="add-random-suffix">random</span>' +
-            '<button type="button" id="modal-coll-rand-btn" aria-label="Add N random">→</button>' +
-          '</span>' +
-          '<button type="button" id="modal-coll-all-btn" class="add-all-btn">+ Add all</button>' +
-        '</div>' +
-        '<div class="search-results" id="search-results"></div>';
-      renderCollectionInModal(body);
-    } else {
-      title.textContent = 'Poišči nalogo';
-      // The search-page DOM, with the IDs initSearchPage expects.
-      body.innerHTML =
-        '<div class="filters-panel" id="filters"></div>' +
-        '<div class="search-results-bar">' +
-          '<div class="search-summary" id="result-count">Loading…</div>' +
-          '<span class="add-random-control">' +
-            '<span class="add-random-prefix">+ Dodaj</span>' +
-            '<input type="number" id="add-random-n" value="5" min="1" max="999" aria-label="N naključnih">' +
-            '<span class="add-random-suffix">naključnih</span>' +
-            '<button type="button" id="add-random-btn" aria-label="Dodaj N naključnih">→</button>' +
-          '</span>' +
-          '<button type="button" id="add-all-btn" class="add-all-btn">+ Dodaj vse</button>' +
-        '</div>' +
-        '<div class="search-results" id="search-results"></div>';
-      // Run a configured initSearchPage that wires Add → exam.
-      // The Add button toggles: clicking on a problem already in the exam
-      // removes it.
-      initSearchPage({
-        skipPageInit: true,
-        isMarked:       (n) => items.some(it => it.n === n),
-        onAdd:          (n) => {
-          const idx = items.findIndex(it => it.n === n);
-          if (idx >= 0) removeProblemFromExamAt(idx);
-          else          addProblemsToExam([n]);
-        },
-        onAddAll:       (ns) => addProblemsToExam(ns),
-        addLabel:       '+',
-        markedLabel:    '×',
-        markedDisabled: false,
-        markedClass:    'is-in-exam',
-        showEditLink:   false,
-        stateEvent:     'exam-changed',
-      });
-    }
-
-    modal.hidden = false;
-  }
-
-  // Renders the user's collection inside the modal as a flat list of
-  // search-result cards. Items already in the exam are greyed out.
-  // Toolbar above provides "+ Add N random" and "+ Add all" actions.
-  function renderCollectionInModal(modalBody) {
-    const cardsContainer = modalBody.querySelector('#search-results');
-    const summary        = modalBody.querySelector('#modal-coll-summary');
-    const allBtn         = modalBody.querySelector('#modal-coll-all-btn');
-    const randBtn        = modalBody.querySelector('#modal-coll-rand-btn');
-    const randInput      = modalBody.querySelector('#modal-coll-rand-n');
-
-    const collection = [...getSelected()].sort((a, b) => a - b);
-
-    function refresh() {
-      const examSet = new Set(items.map(it => it.n).filter(n => n != null));
-      const remaining = collection.filter(n => !examSet.has(n));
-      summary.innerHTML = '<strong>' + collection.length +
-        '</strong> in collection · ' + remaining.length + ' not in exam';
-      // Toolbar buttons enabled state
-      allBtn.disabled  = remaining.length === 0;
-      randBtn.disabled = remaining.length === 0;
-
-      if (collection.length === 0) {
-        cardsContainer.innerHTML =
-          '<div class="modal-empty-msg">Your collection is empty. ' +
-          'Add problems via the Search tab first.</div>';
-        return;
-      }
-      cardsContainer.innerHTML = collection
-        .filter(n => byN[n])
-        .map(n => {
-          const inExam = examSet.has(n);
-          const data = byN[n];
-          // The .search-result on the search page is position: absolute
-          // inside a .search-result-wrap grid cell. Without the wrap, every
-          // bare .search-result lands at top:0/left:0 of #search-results
-          // and the last one paints on top of all the others — that's why
-          // only problem 15 was visible. Render the wrap+hot-zone here too.
-          return `<div class="search-result-wrap">
-            <div class="search-result-hot-zone"></div>
-            <div class="search-result ${inExam ? 'is-in-exam' : ''}">
-              <span class="result-num">${n}.</span>
-              <div class="result-body" data-id="${n}" data-tikz="${data.tikz_count || 0}"></div>
-              <div class="result-actions">
-                <button type="button" class="result-add ${inExam ? 'is-selected' : ''}"
-                        data-n="${n}" title="${inExam ? 'Remove' : 'Add'}">${inExam ? '×' : '+'}</button>
-              </div>
-            </div>
-          </div>`;
-        })
-        .join('');
-      // Render LaTeX previews (or textbook crop image) inside each card.
-      collection.forEach(n => {
-        const data = byN[n];
-        if (!data) return;
-        const bodyEl = cardsContainer.querySelector('.result-body[data-id="' + n + '"]');
-        if (!bodyEl) return;
-        const ed = effectiveState(n);
-        const latex = (ed.latex !== undefined) ? ed.latex : data.latex;
-        renderProblemBody(bodyEl, {
-          n: n, latex: latex, tikzCount: data.tikz_count || 0,
-          bodyImage: data.body_image,
-          tikzOriginals: data.tikz_originals || [],
-        });
-      });
-      if (window.MathJax && window.MathJax.typesetPromise) {
-        window.MathJax.typesetPromise([cardsContainer]).catch(() => {});
-      }
-      // Wire the same JS-managed hover as the search page so cards expand
-      // when hovered without pushing the rest of the grid down.
-      cardsContainer.querySelectorAll('.search-result-wrap').forEach(wrap => {
-        const hot    = wrap.querySelector('.search-result-hot-zone');
-        const addBtn = wrap.querySelector('.result-add');
-        const targets = [hot, addBtn].filter(Boolean);
-        const enter = () => {
-          wrap.classList.add('is-hovered');
-          adjustHoverOverflowGuard(wrap, true);
-        };
-        const leave = () => {
-          setTimeout(() => {
-            const stillIn = targets.some(t => t.matches(':hover'));
-            if (!stillIn) {
-              wrap.classList.remove('is-hovered');
-              adjustHoverOverflowGuard(wrap, false);
-            }
-          }, 0);
-        };
-        targets.forEach(t => {
-          t.addEventListener('mouseenter', enter);
-          t.addEventListener('mouseleave', leave);
-        });
-      });
-    }
-
-    refresh();
-
-    // Single-card Add/Remove button (event delegation): toggles
-    // membership of the problem in the exam.
-    cardsContainer.addEventListener('click', (e) => {
-      const btn = e.target.closest('.result-add');
-      if (!btn) return;
-      e.preventDefault();
-      const n = Number(btn.dataset.n);
-      const idx = items.findIndex(it => it.n === n);
-      if (idx >= 0) removeProblemFromExamAt(idx);
-      else          addProblemsToExam([n]);
-      refresh();
-    });
-    // Add all
-    allBtn.addEventListener('click', () => {
-      addProblemsToExam(collection);
-      refresh();
-    });
-    // Add N random
-    randBtn.addEventListener('click', () => {
-      const n = Math.max(1, parseInt(randInput.value, 10) || 1);
-      addRandomFromPool(collection, n);
-      refresh();
-    });
-  }
-
-  // Drag-reorder — standard "insertion line" pattern: while dragging, a
-  // thin horizontal indicator shows where the item would land if dropped.
-  // The actual reorder only happens on drop.
-  let draggingIdx = null;
-  let dropIdx = null;
-  let insertLine = null;
-  function showInsertionLine(idx) {
-    if (!insertLine) {
-      insertLine = document.createElement('div');
-      insertLine.className = 'finishing-insert-line';
-      preview.appendChild(insertLine);
-    }
-    const blocks = preview.querySelectorAll('.finishing-block');
-    const previewRect = preview.getBoundingClientRect();
-    let topY;
-    if (blocks.length === 0) topY = 0;
-    else if (idx >= blocks.length) {
-      const lastRect = blocks[blocks.length - 1].getBoundingClientRect();
-      topY = lastRect.bottom - previewRect.top + preview.scrollTop;
-    } else {
-      const rect = blocks[idx].getBoundingClientRect();
-      topY = rect.top - previewRect.top + preview.scrollTop;
-    }
-    insertLine.style.top = (topY - 2) + 'px';
-    insertLine.style.display = 'block';
-  }
-  function hideInsertionLine() {
-    if (insertLine) insertLine.style.display = 'none';
-  }
-  preview.addEventListener('dragstart', (e) => {
-    const block = e.target.closest('.finishing-block');
-    if (!block) return;
-    draggingIdx = parseInt(block.dataset.i, 10);
-    dropIdx = draggingIdx;
-    block.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
-    try { e.dataTransfer.setData('text/plain', String(draggingIdx)); } catch {}
-  });
-  preview.addEventListener('dragend', () => {
-    preview.querySelectorAll('.dragging').forEach(b => b.classList.remove('dragging'));
-    draggingIdx = null;
-    dropIdx = null;
-    hideInsertionLine();
-  });
-  preview.addEventListener('dragover', (e) => {
-    if (draggingIdx === null) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    // Find which gap the cursor is closest to (compare against block midpoints).
-    const blocks = Array.from(preview.querySelectorAll('.finishing-block'));
-    let idx = blocks.length;
-    for (let i = 0; i < blocks.length; i++) {
-      const rect = blocks[i].getBoundingClientRect();
-      const mid = rect.top + rect.height / 2;
-      if (e.clientY < mid) { idx = i; break; }
-    }
-    dropIdx = idx;
-    showInsertionLine(idx);
-  });
-  preview.addEventListener('drop', (e) => {
-    e.preventDefault();
-    hideInsertionLine();
-    if (draggingIdx === null || dropIdx === null) { return; }
-    // splice index needs adjustment if removing from before the target
-    let target = dropIdx;
-    if (draggingIdx < target) target--;
-    if (target !== draggingIdx) {
-      const [moved] = items.splice(draggingIdx, 1);
-      items.splice(target, 0, moved);
-      renderPreview();
-      regenerateTex();
-    }
-    draggingIdx = null;
-    dropIdx = null;
-  });
-
-  // Editable LaTeX — re-parse items on input (debounced) and re-render preview.
-  let parseTimer = null;
-  tex.addEventListener('input', () => {
-    clearTimeout(parseTimer);
-    parseTimer = setTimeout(() => {
-      const ok = parseTexIntoItems();
-      if (ok) renderPreview();
-      // If parsing fails, leave the previous render untouched (user is mid-edit).
-    }, 250);
-  });
-
-  function refresh() {
-    const exam = getExam();
-    const fp = exam.slice().sort((a, b) => a - b).join(',');
-    if (fp === lastExamFingerprint && items.length) {
-      // Set unchanged — keep user edits to ordering, content, etc.
-      renderPreview();
-      return;
-    }
-    const wasFirstLoad = items.length === 0;
-    lastExamFingerprint = fp;
-
-    const itemOf = (n) => {
-      const data = byN[n] || {};
-      const ed = effectiveState(n);
-      const src = (ed.latex !== undefined) ? ed.latex : (data.latex || '');
-      return { n, content: src.trim() };
-    };
-
-    if (wasFirstLoad) {
-      // First load — restore from saved order if we have one, else fall
-      // back to default section-sorted ordering.
-      let order = sortBySection(exam);
-      let gapsDefaults = order.map(() => ({ space: 0, pageBreak: false }));
-      const saved = loadExamState();
-      if (saved && saved.byFp && saved.byFp[fp]) {
-        const sf = saved.byFp[fp];
-        if (Array.isArray(sf.order) && sf.order.length === exam.length &&
-            sf.order.every(n => exam.includes(n))) {
-          order = sf.order.slice();
-        }
-        if (Array.isArray(sf.gaps) && sf.gaps.length === order.length) {
-          gapsDefaults = sf.gaps.map(g => ({
-            space: (g && g.space|0) || 0,
-            pageBreak: !!(g && g.pageBreak),
-          }));
-        }
-      }
-      items = order.map(itemOf);
-      gaps  = gapsDefaults;
-    } else {
-      // Incremental update — preserve current ordering. Drop items that
-      // were removed from the exam (and their leading gaps), and APPEND
-      // any newly-added problems to the END (in localStorage order).
-      const examSet = new Set(exam);
-      const haveSet = new Set(items.map(it => it.n));
-      const keep = items.map((it, i) => examSet.has(it.n) ? i : null)
-                        .filter(i => i !== null);
-      items = keep.map(i => items[i]);
-      gaps  = keep.map(i => gaps[i] || { space: 0, pageBreak: false });
-      for (const n of exam) {
-        if (!haveSet.has(n)) {
-          items.push(itemOf(n));
-          gaps.push({ space: 0, pageBreak: false });
-        }
-      }
-    }
-    regenerateTex();
-    renderPreview();
-  }
-  window.addEventListener('exam-changed', refresh);
-  refresh();
-  renderHeadingAdds();
-
-  // Downloads
-  // Toggle the LaTeX pane (collapsed by default; the user clicks
-  // "Edit LaTeX" in the toolbar to open it side-by-side with Preview).
-  const toggleLatexBtn = document.getElementById('toggle-latex-btn');
-  if (toggleLatexBtn) {
-    // Sync the label with the current `body.latex-open` state on init so
-    // we don't ship the static-HTML label (which could be a stale English
-    // version or out of sync after an SPA navigation).
-    const syncLabel = () => {
-      const open = document.body.classList.contains('latex-open');
-      toggleLatexBtn.setAttribute('aria-pressed', open ? 'true' : 'false');
-      toggleLatexBtn.textContent = open ? '✎ Skrij LaTeX' : '✎ Uredi LaTeX';
-    };
-    syncLabel();
-    toggleLatexBtn.addEventListener('click', () => {
-      document.body.classList.toggle('latex-open');
-      syncLabel();
-      // Persist the pane state so it survives an SPA navigation away
-      // from /exam.html and back (or a hard refresh).
-      saveExamState();
-    });
-  }
-
-  document.getElementById('download-tex').addEventListener('click', () => {
-    const blob = new Blob([tex.value], { type: 'text/x-latex;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'izpit.tex';
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-  });
-  // Two PDF download paths:
-  //   • Main "Download PDF" button — adds `print-finishing` class to
-  //     <body> (CSS hides every chrome element under that class) and
-  //     calls window.print(). The browser's native Print / Save-as-PDF
-  //     dialog opens on the SAME tab. Fast, no extra tab to dismiss.
-  //   • Dropdown's "Compile via pdflatex" — slower (~3 s), POSTs the .tex
-  //     to a Fly.io service that runs real pdflatex. Output is byte-
-  //     equivalent to compiling locally.
-  const LATEX_COMPILE_URL = 'https://mat-naloge-latex.fly.dev/compile';
-
-  // -- Native print on the same tab. The body.print-finishing CSS rules
-  //    (in styles.css) hide chrome and reset the preview pane to flow
-  //    cleanly across pages.
-  function downloadPdfViaPrint() {
-    // Drop focus from any contenteditable (e.g. the exam title) so its
-    // text caret isn't captured into the rendered PDF.
-    if (document.activeElement && typeof document.activeElement.blur === 'function') {
-      document.activeElement.blur();
-    }
-    document.body.classList.add('print-finishing');
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      document.body.classList.remove('print-finishing');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    // Safety net if afterprint never fires (some mobile browsers).
-    setTimeout(cleanup, 60000);
-    // Force a reflow so the print stylesheet is applied before the dialog.
-    void document.body.offsetHeight;
-    setTimeout(() => window.print(), 100);
-  }
-
-  // -- Server-compile PDF (real pdflatex via Fly.io) ----------------------
-  async function downloadPdfViaServer() {
-    const btn = document.getElementById('download-pdf');
-    const texContent = tex.value;
-    if (!texContent.trim()) {
-      alert('No LaTeX to compile.');
-      return;
-    }
-    const origLabel = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '⏳ Compiling LaTeX…';
-    try {
-      const r = await fetch(LATEX_COMPILE_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/x-latex; charset=utf-8' },
-        body: texContent,
-      });
-      if (!r.ok) {
-        let detail = '';
-        try {
-          const j = await r.json();
-          detail = j.error || '';
-          if (j.log) detail += '\n\nLog tail:\n' + j.log.slice(-1500);
-        } catch (_) {
-          detail = await r.text();
-        }
-        throw new Error('HTTP ' + r.status + (detail ? ':\n' + detail : ''));
-      }
-      const blob = await r.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'izpit.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('PDF compilation failed:', err);
-      alert('PDF compilation failed.\n\n' + (err && err.message || err));
-    } finally {
-      btn.disabled = false;
-      btn.textContent = origLabel;
-    }
-  }
-
-  // Wire up the split button + dropdown.
-  document.getElementById('download-pdf')
-          .addEventListener('click', downloadPdfViaPrint);
-  const splitMenu = document.getElementById('pdf-split-menu');
-  document.getElementById('download-pdf-menu')
-          .addEventListener('click', (e) => {
-    e.stopPropagation();
-    splitMenu.hidden = !splitMenu.hidden;
-  });
-  document.getElementById('download-pdf-server')
-          .addEventListener('click', (e) => {
-    e.preventDefault();
-    splitMenu.hidden = true;
-    downloadPdfViaServer();
-  });
-  // Click outside → close the menu.
-  document.addEventListener('click', (e) => {
-    if (!splitMenu.hidden && !splitMenu.contains(e.target) &&
-        e.target.id !== 'download-pdf-menu') {
-      splitMenu.hidden = true;
-    }
-  });
-}
-
 // Source / year / pola / level / section filter for the Problems index
 // page. Shown ONLY in the By-topic / By-year browse modes (the By-source
 // mode already has its own Matura/Textbook split, so the filter would be
@@ -7528,6 +5606,63 @@ function toggleTopicReorderPillVisibility() {
   }
 }
 
+// Toggle chips (rok / raven / pola) in each year box of the "Po letih" view.
+// All chips start pressed; a card is shown when, in every chip group, at
+// least one of the problem's values is pressed.
+function initYearFilters() {
+  if (!Array.isArray(window.PROBLEMS)) return;
+  const byN = {};
+  window.PROBLEMS.forEach(p => { byN[String(p.n)] = p; });
+  const GROUPS = [
+    { key: 'seasons', vals: [['Spomladanski rok', 'spomladanski'], ['Jesenski rok', 'jesenski']] },
+    { key: 'levels',  vals: [['OR', 'OR'], ['VR', 'VR']] },
+    { key: 'polas_n', vals: [['1', '1. pola'], ['2', '2. pola']] },
+  ];
+  document.querySelectorAll('details.year-flat').forEach(d => {
+    const summary = d.querySelector(':scope > summary');
+    if (!summary || summary.querySelector('.subtopic-chip-row')) return;
+    const cards = Array.from(d.querySelectorAll('.search-result-wrap[data-id]'));
+    const row = document.createElement('span');
+    row.className = 'subtopic-chip-row year-chip-row';
+    const apply = () => {
+      const pressed = {};
+      row.querySelectorAll('.year-chip').forEach(c => {
+        (pressed[c.dataset.group] = pressed[c.dataset.group] || new Set());
+        if (c.getAttribute('aria-pressed') === 'true') pressed[c.dataset.group].add(c.dataset.val);
+      });
+      let visible = 0;
+      cards.forEach(card => {
+        const p = byN[card.dataset.id] || {};
+        const show = Object.keys(pressed).every(g => (p[g] || []).some(v => pressed[g].has(v)));
+        card.classList.toggle('subtopic-filter-hidden', !show);
+        if (show) visible++;
+      });
+      const span = summary.querySelector(':scope > .count');
+      if (span) span.textContent = '(' + visible + ')';
+    };
+    GROUPS.forEach((g, gi) => {
+      const present = g.vals.filter(([v]) => cards.some(c => ((byN[c.dataset.id] || {})[g.key] || []).includes(v)));
+      if (present.length < 2) return;
+      present.forEach(([v, label], i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-chip-sub subtopic-chip year-chip' + (i === 0 && row.children.length ? ' year-chip-gap' : '');
+        btn.dataset.group = g.key; btn.dataset.val = v;
+        btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = label;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+          apply();
+        });
+        btn.addEventListener('mousedown', (e) => e.stopPropagation());
+        row.appendChild(btn);
+      });
+    });
+    if (row.children.length) summary.appendChild(row);
+  });
+}
+
 async function initIndexPage() {
   await bootstrapData();
   await fetchRemoteData();
@@ -7549,27 +5684,15 @@ async function initIndexPage() {
   applyIndexStatuses();
   // Hide unapproved cards for signed-out viewers (default) and refresh
   // the summary/tab counts to reflect what's actually visible.
-  applyApprovalFilter();
-  // Source / year / pola / level / section filter for the By-topic
-  // and By-year views (mirrors the Search page's filter UI).
-  initIndexSourceFilter();
-  // "Reorder topics" pill: only meaningful on the Year browse-mode.
-  // initTopicReorderPanel builds the drag-grid inside the pill's
-  // expansion AND restores any saved order to the Year tab itself.
-  // Must run after initIndexSourceFilter (which injects the pill).
-  initTopicReorderPanel();
-  toggleTopicReorderPillVisibility();
-  // Restructure Year/Topic tabs to show only main topics at the top level.
-  // Each main-topic <details> gets a subtopic-chip filter inside that
-  // toggles visibility of cards by their subtopic membership.
-  groupSubtopicsUnderMains();
-  document.querySelectorAll('.browse-mode-tab').forEach(t => {
-    t.addEventListener('click', () => {
-      // The handler in bindBrowseModeTabs flips .active synchronously,
-      // so by the next microtask this query reflects the new state.
-      setTimeout(toggleTopicReorderPillVisibility, 0);
-    });
+  // Year boxes: season / level / pola toggle chips in the summary.
+  initYearFilters();
+  // A closed box opens from a click anywhere inside it (the summary only
+  // covers the top part when a neighbour makes the grid row taller).
+  document.addEventListener('click', (e) => {
+    const d = e.target;
+    if (d && d.tagName === 'DETAILS' && !d.open && d.matches('.browse-mode-panel[data-mode="by-topic"] > .collection, .page-panel[data-panel="matura"] > .collection-l1')) d.open = true;
   });
+  groupSubtopicsUnderMains();
   const exportAllBtn = document.getElementById('export-all');
   if (exportAllBtn) {
     exportAllBtn.addEventListener('click', () => {

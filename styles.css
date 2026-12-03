@@ -3945,10 +3945,12 @@ button.status-badge:hover { filter: brightness(0.97); }
    column). On narrow screens fall back to the default fill-the-column look. */
 @media (min-width: 641px) {
   .preview-box .tex-tikz.tex-tikz-sized:not(.is-locked) {
-    width: var(--fig-w); margin-left: var(--fig-x); margin-right: 0;
+    /* --fig-w / --fig-x describe the drawing itself; the box adds 4px padding + 1px border per side */
+    width: calc(var(--fig-w) + 10px); margin-left: calc(var(--fig-x) - 5px); margin-right: 0;
     box-sizing: border-box;
+    min-width: 0; min-height: 0;
   }
-  .preview-box .tex-tikz.tex-tikz-sized.is-locked { margin-left: var(--fig-x); margin-right: 0; }
+  .preview-box .tex-tikz.tex-tikz-sized.is-locked { margin-left: calc(var(--fig-x) - 5px); margin-right: 0; }
   .preview-box .tex-tikz.tex-tikz-sized img,
   .preview-box .tex-tikz.tex-tikz-sized svg {
     width: 100%; max-width: none; max-height: none; height: auto;
@@ -3958,3 +3960,79 @@ button.status-badge:hover { filter: brightness(0.97); }
 /* Tables inside flushleft sit at the left edge like in the original. */
 .preview-box .tex-flushleft .tex-tabular, .finishing-block-body .tex-flushleft .tex-tabular { margin-left: 0; }
 .preview-box .tex-flushleft .tex-tabular-scroll { text-align: left; }
+
+/* minipage rows: blocks side by side as in the original (text | figure, figure | table). */
+.tex-cols { display: flex; align-items: flex-start; justify-content: space-between; margin: 0.5rem 0; }
+.tex-cols-c { align-items: center; }
+.tex-cols-b { align-items: flex-end; }
+.tex-mp { box-sizing: border-box; min-width: 0; }
+.tex-mp > :first-child { margin-top: 0; }
+.tex-mp > :last-child { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .tex-cols { flex-direction: column; }
+  .tex-mp { width: 100% !important; }
+}
+
+.tex-strut { display: inline-block; width: 0; vertical-align: top; }
+.preview-box .tex-tabular-frac, .finishing-block-body .tex-tabular-frac { table-layout: auto; }
+.preview-box .tex-tabular-frac td, .finishing-block-body .tex-tabular-frac td { white-space: normal; }
+.tex-mp .tex-tabular-scroll { text-align: left; }
+.preview-box .tex-mp .tex-tabular, .finishing-block-body .tex-mp .tex-tabular { margin-left: 0; }
+
+.tex-rule-line { display: inline-block; max-width: 100%; border-bottom: 1px solid #444; vertical-align: baseline; }
+.preview-box .tex-tabular-frac td, .finishing-block-body .tex-tabular-frac td { padding: 0.45rem 0.6rem; }
+
+/* pass 3: row heights of fractional tables follow \arraystretch (1 = one text line), offsets, gaps */
+.tex-vspace { display: block; }
+.preview-box .tex-tabular-frac td, .finishing-block-body .tex-tabular-frac td {
+  height: calc(1.345em * var(--stretch, 1) - 1px); padding: 0 0.3em; line-height: 1.3; }
+.tex-tabx > table { margin-left: var(--tabx) !important; margin-right: 0 !important; }
+.tex-tabx { text-align: left; }
+
+.tex-item-nolabel { display: none; }
+
+/* item labels as in the exam papers: plain weight, hanging indent */
+.preview-box .tex-list li:has(.tex-item-label), .finishing-block-body .tex-list li:has(.tex-item-label) { position: relative; padding-left: 3.1em; margin-top: 0.35em; }
+.preview-box .tex-list li:has(.tex-item-short), .finishing-block-body .tex-list li:has(.tex-item-short) { padding-left: 1.7em; }
+.preview-box .tex-list li:has(.tex-item-nolabel), .finishing-block-body .tex-list li:has(.tex-item-nolabel) { padding-left: 0; }
+.preview-box .tex-item-label, .finishing-block-body .tex-item-label { display: inline-block; width: 3.1em; margin: 0 0 0 -3.1em; font-weight: 400; min-width: 0; }
+.preview-box .tex-item-short, .finishing-block-body .tex-item-short { width: 1.7em; margin-left: -1.7em; }
+
+.tex-ansfrac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; gap: 3px; }
+.tex-ansfrac .tex-ansbox { display: block; margin: 0; }
+.tex-ansfrac-bar { display: block; width: calc(100% + 4px); border-top: 1px solid currentColor; }
+
+/* blocks inside a labelled list item are laid out on the full text column (as in the papers),
+   not on the narrower item box: widths/offsets given as fractions of \textwidth stay true */
+.preview-box .tex-list li { --li-pad: 1.4rem; }
+.preview-box .tex-list li:has(> .tex-item-label) { --li-pad: 3.1em; }
+.preview-box .tex-list li:has(> .tex-item-short) { --li-pad: 1.7em; }
+.preview-box .tex-list li:has(> .tex-item-nolabel) { --li-pad: 0em; }
+.preview-box .tex-list li > .tex-center, .preview-box .tex-list li > .tex-flushleft,
+.preview-box .tex-list li > .tex-tabular-scroll, .preview-box .tex-list li > .tex-cols {
+  margin-left: calc(-1 * var(--li-pad)); width: calc(100% + var(--li-pad)); box-sizing: border-box; }
+
+.preview-box .tex-tabular td .tex-tikz, .finishing-block-body .tex-tabular td .tex-tikz { border: none; box-shadow: none; background: none; padding: 0; margin: 0 auto; }
+.preview-box .tex-tabular-compact td, .finishing-block-body .tex-tabular-compact td { padding: 0.12em 0.9em; font-size: 0.88em; line-height: 1.35; }
+
+.preview-box .tex-center:has(.tex-tabular-compact) { margin: 0.1rem 0; }
+.preview-box .tex-tabular-compact { margin-top: 0.1rem; margin-bottom: 0.1rem; }
+.preview-box .tex-flushleft > p, .preview-box .tex-flushleft > em { margin-top: 0.1em; margin-bottom: 0.1em; }
+.preview-box .tex-flushleft > .tex-tabular-scroll:has(+ p) { margin-bottom: 1px; }
+
+/* Year boxes: toggle chips look like the Po temah subtopic chips. */
+.page-panel[data-panel="matura"] .subtopic-chip,
+.page-panel[data-panel="matura"] .subtopic-chip[aria-pressed="true"] {
+  background: #ffffff; color: var(--fg); border-color: rgba(0, 0, 0, 0.18);
+}
+.page-panel[data-panel="matura"] .subtopic-chip[aria-pressed="true"] { border-color: rgba(0, 0, 0, 0.55); font-weight: 600; }
+.page-panel[data-panel="matura"] .subtopic-chip[aria-pressed="false"] { opacity: 0.55; }
+.year-chip-gap { margin-left: 0.7rem; }
+/* A closed topic / year box is clickable over its whole area, not only on the summary text. */
+.browse-mode-panel[data-mode="by-topic"] > .collection:not([open]),
+.page-panel[data-panel="matura"] > .collection-l1:not([open]) { cursor: pointer; }
+/* Problem page: internal code in place of the running number. */
+.title-row h1.prob-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.25rem; letter-spacing: 0.01em; }
+.title-row .prob-code-alt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem; color: var(--muted, #8a8580); align-self: center; }
+.title-row h1.prob-code { width: auto; min-width: 0; white-space: nowrap; }
+.title-row h1.prob-code .prob-code-alt { margin-left: 0.7em; font-weight: 400; }
