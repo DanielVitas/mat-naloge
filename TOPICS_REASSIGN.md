@@ -76,3 +76,19 @@ assigners flagged as uncertain (worth checking first):
 - The index "Po temah" panel is static HTML — regenerate on any topic change
   (script: outputs/topic_assign/sync_topics.py from the 2026-07-02 session,
   regeneration part).
+
+## Pass 3 — solution-based QC (2026-12-04, approved by Daniel)
+
+All 883 matura problems were solved (one-line sketch each) and topics set
+from statement + standard solution. 256 problems changed; 417 labels added,
+113 removed (mains + subs). Rules, per-problem sketches and before/after
+counts: `../outputs/pipeline/topics_qc/` (`topic_qc_proposal.pdf`,
+`topic_qc_all_883.csv`, `assign.json`, `final_topics.json`, `CONVENTIONS.md`).
+Conventions now fixed: quadratic equation solved after substitution → 10.12
+(4.5 only for abs value / parameters / nonlinear systems); any computed
+differentiation → 13.2; tangent/normal/angle → 13.1 + 13.3; area by integral
+→ 14.6 + 14.9; solids of revolution → 7.5; induction → 3.1; ln from an
+integral or an exponential equation → 10.14; 14.2/14.7/14.8 only when the
+property is itself used. Caches: v=602218 / mat-tikz-745; meta is
+meta.1203ff9859.json. Synced: meta, inline PROBLEM + topic chips in
+problems/NNN.html, index "Po temah" panel, ../matura_extra_transcripts.json.
