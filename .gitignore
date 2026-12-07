@@ -6,3 +6,6 @@
 .idea/
 .vscode/
 node_modules/
+
+# textbook PDFs: local only, never publish
+pdf-ucbeniki/

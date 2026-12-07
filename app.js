@@ -1060,6 +1060,7 @@ function handleSectionHash() {
   // `#matura/...` → by-source (Po letih)
   if (parts[0] === 'topic')  switchBrowseMode('by-topic');
   if (parts[0] === 'matura') switchBrowseMode('by-source');
+  if (parts[0] === 'zaporedno') switchBrowseMode('zaporedno');
   // First segment selects the tab.
   switchTab(parts[0]);
   // Walk deeper segments to open nested details (year/season/level).
@@ -2183,6 +2184,12 @@ function captureNavContextFromCard(wrap) {
   const topicScope = wrap.closest('.browse-mode-panel[data-mode="by-topic"]');
   if (!container && topicScope) {
     container = wrap.closest('.collection-l1');
+    if (container) kind = 'topic';
+  }
+  // 2b. Zaporedno → the textbook section (or "Drugi problemi").
+  const zapScope = wrap.closest('.browse-mode-panel[data-mode="zaporedno"]');
+  if (!container && zapScope) {
+    container = wrap.closest('.collection-l2') || wrap.closest('.collection-l1');
     if (container) kind = 'topic';
   }
   // 3. Search page → the results list (no .collection wrap).
