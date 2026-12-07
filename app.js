@@ -2207,6 +2207,7 @@ function captureNavContextFromCard(wrap) {
   container.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
     if (w.classList.contains('unapproved-hidden')) return;
     if (w.classList.contains('subtopic-filter-hidden')) return;
+    if (w.classList.contains('source-hidden')) return;
     const n = parseInt(w.dataset.id, 10);
     if (Number.isFinite(n) && !list.includes(n)) list.push(n);
   });
@@ -5078,6 +5079,54 @@ function initIndexSourceFilter() {
   applyFilter();
 }
 
+// ---------- Source filter on the Naloge page ------------------------------
+// Two toggle chips under the tab titles (Matura / Matura - ustni). A card
+// whose problem's source is switched off gets .source-hidden; every box
+// count and the tab counts are recomputed from the cards still visible.
+const SRC_FILTER_KEY = 'src-filter-v1';
+function recountAll() {
+  const vis = (w) => !w.classList.contains('source-hidden') && !w.classList.contains('subtopic-filter-hidden');
+  document.querySelectorAll('details.collection').forEach(d => {
+    const span = d.querySelector(':scope > summary > .count');
+    if (!span) return;
+    const seen = new Set();
+    d.querySelectorAll('.search-result-wrap[data-id]').forEach(w => { if (vis(w)) seen.add(w.dataset.id); });
+    span.textContent = '(' + seen.size + ')';
+  });
+  document.querySelectorAll('.browse-mode-tab[data-mode]').forEach(tab => {
+    const panel = document.querySelector('.browse-mode-panel[data-mode="' + tab.dataset.mode + '"]');
+    const span = tab.querySelector('.count');
+    if (!panel || !span) return;
+    const seen = new Set();
+    panel.querySelectorAll('.search-result-wrap[data-id]').forEach(w => { if (!w.classList.contains('source-hidden')) seen.add(w.dataset.id); });
+    span.textContent = '(' + seen.size + ')';
+  });
+}
+function initSourceFilter() {
+  const row = document.getElementById('src-filter-row');
+  if (!row || !Array.isArray(window.PROBLEMS)) return;
+  const srcOf = {};
+  window.PROBLEMS.forEach(p => { srcOf[String(p.n)] = p.source; });
+  const chips = Array.from(row.querySelectorAll('.src-chip'));
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SRC_FILTER_KEY) || 'null'); } catch (_e) {}
+  if (Array.isArray(saved)) chips.forEach(c => c.setAttribute('aria-pressed', saved.includes(c.dataset.src) ? 'true' : 'false'));
+  const apply = () => {
+    const on = new Set(chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.src));
+    document.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
+      const src = srcOf[w.dataset.id];
+      w.classList.toggle('source-hidden', src !== undefined && !on.has(src));
+    });
+    recountAll();
+    try { localStorage.setItem(SRC_FILTER_KEY, JSON.stringify([...on])); } catch (_e) {}
+  };
+  chips.forEach(c => c.addEventListener('click', () => {
+    c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    apply();
+  }));
+  apply();
+}
+
 // Persistent open/close state for .collection <details> on the Problems
 // page. localStorage keeps a {target -> bool} map; only explicitly OPEN
 // entries are stored, so unseen sections stay closed by default.
@@ -5350,6 +5399,7 @@ function applySubtopicFilter(mainDetail, probTopics) {
   const visible = mainDetail.querySelectorAll('.search-result-wrap[data-id]:not(.subtopic-filter-hidden)').length;
   const span = mainDetail.querySelector(':scope > summary > .count');
   if (span) span.textContent = '(' + visible + ')';
+  if (document.getElementById('src-filter-row')) recountAll();
 }
 
 const YEAR_ORDER_KEY = 'year-topic-order-v1';
@@ -5646,6 +5696,7 @@ function initYearFilters() {
       });
       const span = summary.querySelector(':scope > .count');
       if (span) span.textContent = '(' + visible + ')';
+      if (document.getElementById('src-filter-row')) recountAll();
     };
     GROUPS.forEach((g, gi) => {
       const present = g.vals.filter(([v]) => cards.some(c => ((byN[c.dataset.id] || {})[g.key] || []).includes(v)));
@@ -5700,6 +5751,7 @@ async function initIndexPage() {
     if (d && d.tagName === 'DETAILS' && !d.open && d.matches('.browse-mode-panel[data-mode="by-topic"] > .collection, .page-panel[data-panel="matura"] > .collection-l1')) d.open = true;
   });
   groupSubtopicsUnderMains();
+  initSourceFilter();
   const exportAllBtn = document.getElementById('export-all');
   if (exportAllBtn) {
     exportAllBtn.addEventListener('click', () => {

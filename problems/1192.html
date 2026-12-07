@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>u2026o080 — Matura - ustni</title>
+<link rel="stylesheet" href="styles.css?v=602221">
+
+<script>
+  // Prevent orphaned commas/periods/semicolons/colons at the start of a
+  // line. Inline math (`<mjx-container>`) is rendered as an inline-block
+  // atom, so the browser can wrap between the container and a trailing
+  // punctuation character. We wrap each `<mjx-container>` + the
+  // immediately-following punctuation in a `white-space: nowrap` span so
+  // the pair acts as a single line-breaking unit.
+  window.glueOrphanPunctuation = function (root) {
+    if (!root || !root.querySelectorAll) return;
+    var containers = root.querySelectorAll('mjx-container');
+    containers.forEach(function (mjx) {
+      if (mjx.dataset && mjx.dataset.gluedPunc) return;
+      var next = mjx.nextSibling;
+      if (!next || next.nodeType !== Node.TEXT_NODE) return;
+      var t = next.nodeValue || '';
+      var m = t.match(/^[.,;:!?)\]]+/);
+      if (!m) return;
+      var punc = m[0];
+      var rest = t.slice(punc.length);
+      var wrap = document.createElement('span');
+      wrap.style.whiteSpace = 'nowrap';
+      mjx.parentNode.insertBefore(wrap, mjx);
+      wrap.appendChild(mjx);
+      wrap.appendChild(document.createTextNode(punc));
+      next.nodeValue = rest;
+      if (mjx.dataset) mjx.dataset.gluedPunc = '1';
+    });
+  };
+  window.MathJax = {
+    loader: {
+      // MathJax 3 ships `box` only in the optional `bbox` extension,
+      // which the default `tex-mml-chtml.js` bundle does NOT include.
+      // Without it, math like `$27,\ 9,\ 3,\ box{\quad}$` renders as
+      // raw source. Load the extension so `box{...}` works inside
+      // `$...$` (which is how Matura "fill-in" prompts are written).
+      load: ['[tex]/bbox']
+    },
+    tex: {
+      inlineMath: [['$', '$']],
+      // Recognise BOTH `$$...$$` and `\[...\]` as display-math
+      // delimiters. Transcribed Matura problems use `\[...\]` natively,
+      // so without this MathJax silently leaves the math as raw text.
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      processEnvironments: false,
+      packages: {'[+]': ['bbox']},
+      macros: { euro: '{\\unicode{x20AC}}', fbox: ['{\\bbox[border:1px solid black]{\\,#1\\,}}', 1] }
+    },
+    options: {
+      // Keep MathJax's own defaults (which include `mjx-container` so
+      // already-typeset math isn't reprocessed) and add the editing
+      // shells we never want it to enter.
+      skipHtmlTags: { '[+]': ['textarea'] }
+    },
+    startup: {
+      ready: function () {
+        // Wrap typesetPromise so every successful typeset is followed
+        // by a glueOrphanPunctuation pass on the just-typeset roots.
+        // This replaces the previous MutationObserver-based approach,
+        // which raced with MathJax 3's internal DOM bookkeeping and
+        // could leave whole math blocks un-typeset.
+        MathJax.startup.defaultReady();
+        var origTypeset = MathJax.typesetPromise.bind(MathJax);
+        MathJax.typesetPromise = function (els) {
+          return origTypeset(els).then(function () {
+            var roots = Array.isArray(els) ? els : (els ? [els] : [document.body]);
+            roots.forEach(function (r) { window.glueOrphanPunctuation(r); });
+          });
+        };
+        // Initial typeset of the page already includes the glue pass
+        // because the default startup typeset goes through the wrapped
+        // function above (MathJax 3 calls typesetPromise internally).
+      }
+    }
+  };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    
+<div class="menu-bar" id="menu-bar">
+  <button id="menu-btn" class="menu-toggle" aria-label="Menu">
+    <span class="bars"></span>
+  </button>
+  <div class="menu-dropdown" id="menu-dropdown" hidden>
+    <div class="menu-tree">
+      <a class="menu-link l1" href="index.html">Naloge</a>
+      <a class="menu-link l1" href="search.html">Iskalnik</a>
+    </div>
+  </div>
+</div>
+
+    <div class="title-row">
+      <a class="nav-arrow" href="problems/1191.html" aria-label="previous problem">←</a>
+      <h1 class="prob-code">u2026o080</h1>
+      <a class="nav-arrow" href="problems/1193.html" aria-label="next problem">→</a>
+    </div>
+    <span style="flex:1"></span>
+    
+
+
+    
+
+
+  </div>
+  <div class="meta-row">
+    <div class="meta-left">
+      <div class="tags-row">
+        <div class="tags"><span class="tag points">6 točk</span><span class="tag level">OR</span><span class="tag year">2026</span><span class="tag source">Matura - ustni</span></div>
+      </div>
+      <div class="topics-row">
+        <span class="topics-label">Teme:</span>
+        <div class="tags" id="topics-tags"><div class="topic-group"><span class="topic-group-main">Stožnice:</span><span class="tag topic topic-sub">Parabola</span></div></div>
+      </div>
+    </div>
+    
+  </div>
+
+  <div class="compact-grid"><div class="problem-body">  <div class="pane">    <div class="pane-header"><h3>Preview</h3></div>    <div class="preview-box" id="preview"></div>  </div>  <div class="pane latex-pane">    <div class="pane-header"><h3>LaTeX</h3></div>    <textarea id="latex-source" spellcheck="false"></textarea>  </div></div><div class="problem-crops"><div class="instance-block" data-instance="0">  <div class="crop-view" id="crop-view-0">    <div class="pane-header">      <h3 id="instance-label">2026 · Ustni izpit · OR · vprašanje 80</h3>      <span style="flex:1"></span>      <button class="full-page-btn" data-instance="0" type="button">📄 Cela stran</button><button class="edit-crop-btn" data-instance="0">✎ Uredi izrez</button><button class="edit-latex-btn" type="button" aria-pressed="false">✎ Uredi LaTeX</button>    </div>    <canvas class="crop-display" id="crop-canvas-0"></canvas>  </div>  <div class="crop-editor" id="crop-editor-0" hidden>    <div class="pane-header">      <h3>Določi izrez</h3>      <span style="flex:1"></span>      <button class="save-crop-btn primary" data-instance="0">Shrani</button>      <button class="cancel-crop-btn" data-instance="0">Prekliči</button>    </div>    <div class="canvas-wrap">      <canvas id="full-page-canvas-0"></canvas>      <div id="selection-box-0" class="selection-box"></div>    </div>  </div></div></div></div>
+<script>window.META_URL = "data/meta.1afcfce077.json"; window.BODIES_URL = "data/bodies.0c328cce51.json";</script>
+<script src="app.js?v=602221"></script>
+<script>
+  const PROBLEM = {"n": 1192, "latex": "\\textbf{Parabola}\n\n\\begin{flushleft}\n\\renewcommand{\\arraystretch}{1.5}\n\\begin{tabular}{>{\\raggedright\\arraybackslash}p{0.84\\textwidth}r}\nPovejte geometrijsko definicijo parabole. & (2 točki) \\\\\nPovejte enačbo parabole s temenom v koordinatnem izhodišču in z goriščem na abscisni osi. Kako izračunamo gorišče in enačbo premice vodnice te parabole? & (3 točke) \\\\\nPovejte primer enačbe parabole s temenom v koordinatnem izhodišču in z goriščem na ordinatni osi. & (1 točka) \\\\\n\\end{tabular}\n\\end{flushleft}", "topics": ["11 Stožnice", "11.5 Parabola"], "tikz_count": 0, "tikz_originals": [], "instances": [{"paper_id": "2026_Ustni_izpit", "paper_prob_n": 80, "season": "Ustni izpit", "pola": "", "level": "OR", "section": "", "points": "6 točk", "page": 15, "page_image": "pages/ustni2026_page-15.png", "page_size": [1654, 2339], "bbox_default": [150, 1811, 1530, 2103]}], "body_image": "", "is_textbook": false, "tikz_svgs": null, "code": "u2026o080", "codes": ["u2026o080"]};
+  initProblemPage(PROBLEM);
+</script>
+</body>
+</html>
