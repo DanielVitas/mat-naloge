@@ -5115,7 +5115,9 @@ function initSourceFilter() {
     const on = new Set(chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.src));
     document.querySelectorAll('.search-result-wrap[data-id]').forEach(w => {
       const src = srcOf[w.dataset.id];
-      w.classList.toggle('source-hidden', src !== undefined && !on.has(src));
+      // "Po letih" lists matura problems only and ignores the source filter.
+      const inYears = !!w.closest('.browse-mode-panel[data-mode="by-source"]');
+      w.classList.toggle('source-hidden', !inYears && src !== undefined && !on.has(src));
     });
     recountAll();
     try { localStorage.setItem(SRC_FILTER_KEY, JSON.stringify([...on])); } catch (_e) {}
@@ -5125,6 +5127,14 @@ function initSourceFilter() {
     apply();
   }));
   apply();
+  // The chips are not shown on "Po letih".
+  const syncRow = () => {
+    const act = document.querySelector('.browse-mode-tab.active');
+    row.hidden = !!act && act.dataset.mode === 'by-source';
+  };
+  const mo = new MutationObserver(syncRow);
+  document.querySelectorAll('.browse-mode-tab').forEach(t => mo.observe(t, { attributes: true, attributeFilter: ['class'] }));
+  syncRow();
 }
 
 // Persistent open/close state for .collection <details> on the Problems
