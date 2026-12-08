@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Naloge</title>
-<link rel="stylesheet" href="styles.css?v=602222">
+<link rel="stylesheet" href="styles.css?v=602223">
 
 <script>
   // Prevent orphaned commas/periods/semicolons/colons at the start of a
@@ -110,17 +110,16 @@
 
 
   </div>
-  <nav class="page-tabs browse-mode-tabs" id="browse-mode-tabs">
-    <button class="page-tab browse-mode-tab active" type="button" data-mode="by-topic">Po temah <span class="count">(1093)</span></button>
+  <nav class="page-tabs super-tabs" id="super-tabs">
+    <button class="super-tab active" type="button" data-super="matura">Matura <span class="count">(883)</span></button>
+    <button class="super-tab" type="button" data-super="ustni">Ustni <span class="count">(210)</span></button>
+  </nav>
+  <nav class="page-tabs page-tabs-sub browse-mode-tabs" id="browse-mode-tabs">
+    <button class="page-tab browse-mode-tab active" type="button" data-mode="by-topic">Po temah <span class="count">(883)</span></button>
     <button class="page-tab browse-mode-tab" type="button" data-mode="by-source">Po letih <span class="count">(883)</span></button>
-    <button class="page-tab browse-mode-tab" type="button" data-mode="zaporedno">Zaporedno <span class="count">(1093)</span></button>
+    <button class="page-tab browse-mode-tab" type="button" data-mode="zaporedno">Zaporedno <span class="count">(883)</span></button>
     <span class="page-tabs-spacer"></span>
   </nav>
-  <div class="src-filter-row" id="src-filter-row">
-    <span class="src-filter-label">Vir</span>
-    <button type="button" class="filter-chip-sub src-chip" data-src="Matura" aria-pressed="true">Matura</button>
-    <button type="button" class="filter-chip-sub src-chip" data-src="Matura - ustni" aria-pressed="true">Matura - ustni</button>
-  </div>
 
   <section class="browse-mode-panel" data-mode="by-source" hidden>
     <section class="page-panel" data-panel="matura">
@@ -4238,7 +4237,7 @@
 
   <script>window.META_URL = "data/meta.1afcfce077.json"; window.BODIES_URL = "data/bodies.0c328cce51.json";</script>
 
-<script src="app.js?v=602222"></script>
+<script src="app.js?v=602223"></script>
 <script>initIndexPage();</script>
 </body>
 </html>

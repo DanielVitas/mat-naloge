@@ -1058,9 +1058,12 @@ function handleSectionHash() {
   // problem page lands the user in the right tab on the Naloge index.
   // `#topic/...`  → by-topic
   // `#matura/...` → by-source (Po letih)
+  if (parts[0] === 'ustni') applySuper('ustni');
+  if (parts[0] === 'topic' || parts[0] === 'matura' || parts[0] === 'by-topic' || parts[0] === 'by-source') applySuper('matura', { keepMode: true });
+  if (parts[0] === 'by-topic' || parts[0] === 'by-source') switchBrowseMode(parts[0]);
   if (parts[0] === 'topic')  switchBrowseMode('by-topic');
   if (parts[0] === 'matura') switchBrowseMode('by-source');
-  if (parts[0] === 'zaporedno') switchBrowseMode('zaporedno');
+  if (parts[0] === 'zaporedno' && document.body.dataset.super !== 'ustni') switchBrowseMode('zaporedno');
   // First segment selects the tab.
   switchTab(parts[0]);
   // Walk deeper segments to open nested details (year/season/level).
@@ -1132,6 +1135,7 @@ function bindBrowseModeTabs(defaultMode) {
     t.addEventListener('click', (e) => {
       e.preventDefault();
       const name = t.dataset.mode;
+      if (document.body.dataset.super === 'ustni') return;
       if (switchBrowseMode(name)) {
         // Use hash to deep-link the mode. We don't include source-side
         // sub-tab state here — that's still owned by bindPageTabs.
@@ -5102,6 +5106,83 @@ function recountAll() {
     span.textContent = '(' + seen.size + ')';
   });
 }
+// ---------- Super tabs on the Naloge page (Matura / Ustni) ----------------
+// "Matura" lists the written matura problems under Po temah / Po letih /
+// Zaporedno; "Ustni" lists the oral matura questions under Zaporedno only.
+// A card of the other source gets .source-hidden; counts are recomputed.
+const SUPER_KEY = 'naloge-super-v1';
+const SUPER_SRC = { matura: 'Matura', ustni: 'Matura - ustni' };
+let _superState = null;
+function superRefresh() {
+  const st = _superState;
+  if (!st) return;
+  const src = SUPER_SRC[st.name];
+  document.querySelectorAll('.browse-mode-panel .search-result-wrap[data-id]').forEach(w => {
+    const s = st.srcOf[w.dataset.id];
+    w.classList.toggle('source-hidden', s !== undefined && s !== src);
+  });
+  recountAll();
+  // Boxes with no problem of the active source: dimmed in Zaporedno (like
+  // the empty textbook sections), removed in Po temah.
+  document.querySelectorAll('.browse-mode-panel[data-mode="zaporedno"] details.collection, .browse-mode-panel[data-mode="by-topic"] details.collection').forEach(d => {
+    const any = !!d.querySelector('.search-result-wrap[data-id]:not(.source-hidden)');
+    d.classList.toggle('src-empty', !any);
+    if (!any) d.open = false;
+  });
+  document.querySelectorAll('.browse-mode-panel[data-mode="by-topic"] .subtopic-chip[data-topic]').forEach(c => {
+    const box = c.closest('details.collection');
+    if (!box) return;
+    let any = false;
+    box.querySelectorAll('.search-result-wrap[data-id]:not(.source-hidden)').forEach(w => {
+      if (!any && (st.topicsOf[w.dataset.id] || []).includes(c.dataset.topic)) any = true;
+    });
+    c.hidden = !any;
+  });
+}
+function applySuper(name, opts) {
+  const st = _superState;
+  if (!st || !SUPER_SRC[name]) return false;
+  opts = opts || {};
+  const prev = st.name;
+  if (name === 'ustni' && prev !== 'ustni') {
+    const act = document.querySelector('.browse-mode-tab.active');
+    if (act && act.dataset.mode) st.maturaMode = act.dataset.mode;
+  }
+  st.name = name;
+  document.body.dataset.super = name;
+  st.tabs.forEach(t => t.classList.toggle('active', t.dataset.super === name));
+  document.querySelectorAll('.browse-mode-tab').forEach(t => { t.hidden = (name === 'ustni' && t.dataset.mode !== 'zaporedno'); });
+  if (name === 'ustni') switchBrowseMode('zaporedno');
+  else if (prev === 'ustni' && !opts.keepMode) switchBrowseMode(st.maturaMode || 'by-topic');
+  superRefresh();
+  try { localStorage.setItem(SUPER_KEY, name); } catch (_e) {}
+  return true;
+}
+function initSuperTabs() {
+  const nav = document.getElementById('super-tabs');
+  if (!nav || !Array.isArray(window.PROBLEMS)) return;
+  const srcOf = {}, topicsOf = {};
+  window.PROBLEMS.forEach(p => { srcOf[String(p.n)] = p.source; topicsOf[String(p.n)] = p.topics || []; });
+  const act0 = document.querySelector('.browse-mode-tab.active');
+  _superState = { name: 'matura', srcOf: srcOf, topicsOf: topicsOf, tabs: Array.from(nav.querySelectorAll('.super-tab')),
+                  maturaMode: act0 ? act0.dataset.mode : 'by-topic' };
+  _superState.tabs.forEach(t => t.addEventListener('click', (e) => {
+    e.preventDefault();
+    const name = t.dataset.super;
+    if (name === _superState.name) return;
+    applySuper(name);
+    const m = document.querySelector('.browse-mode-tab.active');
+    history.replaceState(null, '', '#' + (name === 'ustni' ? 'ustni' : (m ? m.dataset.mode : 'by-topic')));
+  }));
+  // Priority: URL hash > localStorage > Matura.
+  const h = (location.hash || '').replace('#', '').split('/')[0];
+  let saved = '';
+  try { saved = localStorage.getItem(SUPER_KEY) || ''; } catch (_e) {}
+  let pick = SUPER_SRC[saved] ? saved : 'matura';
+  if (h === 'ustni') pick = 'ustni';
+  else if (h === 'topic' || h === 'matura' || h === 'by-topic' || h === 'by-source') pick = 'matura';
+  applySuper(pick);
+}
 function initSourceFilter() {
   const row = document.getElementById('src-filter-row');
   if (!row || !Array.isArray(window.PROBLEMS)) return;
@@ -5410,6 +5491,7 @@ function applySubtopicFilter(mainDetail, probTopics) {
   const span = mainDetail.querySelector(':scope > summary > .count');
   if (span) span.textContent = '(' + visible + ')';
   if (document.getElementById('src-filter-row')) recountAll();
+  if (_superState) superRefresh();
 }
 
 const YEAR_ORDER_KEY = 'year-topic-order-v1';
@@ -5706,7 +5788,7 @@ function initYearFilters() {
       });
       const span = summary.querySelector(':scope > .count');
       if (span) span.textContent = '(' + visible + ')';
-      if (document.getElementById('src-filter-row')) recountAll();
+      if (_superState) recountAll();
     };
     GROUPS.forEach((g, gi) => {
       const present = g.vals.filter(([v]) => cards.some(c => ((byN[c.dataset.id] || {})[g.key] || []).includes(v)));
@@ -5741,6 +5823,7 @@ async function initIndexPage() {
   initCollectionBar();
   bindBrowseModeTabs('by-topic');
   bindPageTabs('matura');
+  initSuperTabs();
   // Restore previously-opened <details> BEFORE the hash handler (which
   // also opens sections by deep-link) so saved state doesn't fight it.
   initCollectionPersistence();
@@ -5762,6 +5845,7 @@ async function initIndexPage() {
   });
   groupSubtopicsUnderMains();
   initSourceFilter();
+  superRefresh();
   const exportAllBtn = document.getElementById('export-all');
   if (exportAllBtn) {
     exportAllBtn.addEventListener('click', () => {

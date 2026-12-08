@@ -4065,3 +4065,19 @@ button.status-badge:hover { filter: brightness(0.97); }
 .src-filter-row .src-chip[aria-pressed="false"] { background: transparent; color: var(--muted); border-color: var(--card-border); text-decoration: line-through; }
 .search-result-wrap.source-hidden { display: none !important; }
 .src-filter-row[hidden] { display: none; }
+
+/* Super tabs on the Naloge page (Matura / Ustni); the mode tabs sit below. */
+.super-tabs { margin: 0.5rem 0 0; }
+.super-tab { background: transparent; border: 0; padding: 0.6rem 1.2rem; font: inherit; font-size: 1.08rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.super-tab:hover { color: var(--accent); }
+.super-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.super-tab .count { color: var(--muted); font-weight: 400; font-size: 0.82em; margin-left: 0.18em; }
+.super-tab.active .count { color: var(--accent); }
+.browse-mode-tab[hidden] { display: none; }
+.browse-mode-panel[data-mode="by-topic"] details.collection.src-empty { display: none; }
+.browse-mode-panel[data-mode="zaporedno"] details.collection.src-empty > summary { color: var(--muted); opacity: 0.6; pointer-events: none; font-weight: 400; }
+.browse-mode-panel[data-mode="zaporedno"] > .zap-chapter.src-empty { background: var(--card-bg); border-color: var(--card-border); }
+.subtopic-chip[hidden] { display: none; }
+.browse-mode-panel[data-mode="zaporedno"] details.collection.src-empty > summary::before { visibility: hidden; }
+body[data-super="ustni"] #browse-mode-tabs { display: none; }
+body[data-super="ustni"] .super-tabs { margin-bottom: 1rem; }
