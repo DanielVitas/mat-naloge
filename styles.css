@@ -4083,3 +4083,17 @@ body[data-super="ustni"] #browse-mode-tabs { display: none; }
 body[data-super="ustni"] .super-tabs { margin-bottom: 1rem; }
 /* problems with two or more figures: no card frame around each figure */
 .preview-box .tex-tikz.tex-tikz-plain, .finishing-block-body .tex-tikz.tex-tikz-plain { border: none; box-shadow: none; background: none; }
+/* Ustni: questions grouped by the topic printed on the oral question list */
+.browse-mode-panel[data-mode="ustni"] > .ustni-topic { margin-top: 0.6rem; }
+.browse-mode-panel[data-mode="ustni"] > .ustni-topic > summary { font-size: 1.02rem; }
+.tag.ustni-tema { background: var(--tag-source-bg); color: var(--tag-source-fg); }
+.ustni-tema-row { margin-bottom: 0.45rem; }
+.ustni-tema-row .tag.ustni-tema { font-weight: 600; }
+.browse-mode-panel[data-mode="ustni"] .search-results { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 0.35rem; }
+.browse-mode-panel[data-mode="ustni"] .search-result-wrap { height: auto; }
+.browse-mode-panel[data-mode="ustni"] .search-result-hot-zone { height: 100%; }
+.browse-mode-panel[data-mode="ustni"] .search-result,
+.browse-mode-panel[data-mode="ustni"] .search-result-wrap.is-hovered .search-result { position: relative; height: auto; min-height: 0; padding: 0.55rem 0.9rem; }
+.browse-mode-panel[data-mode="ustni"] .search-result::after { display: none; }
+.browse-mode-panel[data-mode="ustni"] .search-result .result-body { zoom: 0.92; }
+.ustni-lv { flex: 0 0 auto; align-self: center; font-size: 0.72rem; color: var(--muted); border: 1px solid var(--card-border); border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; }

@@ -1781,6 +1781,18 @@ function buildSignedOutSidebar(meta) {
     ? effectiveTopics(M.n, M.topics)
     : (M.topics || []);
   renderTopicChipGroups(topicsTags, currentTopics, /*editable*/ false);
+  if (M.ustni_tema) {
+    // oral question: the topic it is listed under on the oral question list
+    const ut = document.createElement('div');
+    ut.className = 'ustni-tema-row';
+    const c = document.createElement('span');
+    c.className = 'tag ustni-tema is-clickable';
+    c.textContent = M.ustni_tema;
+    c.style.cursor = 'pointer';
+    c.addEventListener('click', () => { location.href = 'index.html#ustni'; });
+    ut.appendChild(c);
+    topicsBox.appendChild(ut);
+  }
   topicsBox.appendChild(topicsTags);
   sidebar.appendChild(topicsBox);
 
@@ -5112,7 +5124,8 @@ function recountAll() {
 }
 // ---------- Super tabs on the Naloge page (Matura / Ustni) ----------------
 // "Matura" lists the written matura problems under Po temah / Po letih /
-// Zaporedno; "Ustni" lists the oral matura questions under Zaporedno only.
+// Zaporedno; "Ustni" lists the oral matura questions grouped by their
+// topic on the question list (all groups open).
 // A card of the other source gets .source-hidden; counts are recomputed.
 const SUPER_KEY = 'naloge-super-v1';
 const SUPER_SRC = { matura: 'Matura', ustni: 'Matura - ustni' };
@@ -5150,14 +5163,14 @@ function applySuper(name, opts) {
   const prev = st.name;
   if (name === 'ustni' && prev !== 'ustni') {
     const act = document.querySelector('.browse-mode-tab.active');
-    if (act && act.dataset.mode) st.maturaMode = act.dataset.mode;
+    if (act && act.dataset.mode && act.dataset.mode !== 'ustni') st.maturaMode = act.dataset.mode;
   }
   st.name = name;
   document.body.dataset.super = name;
   st.tabs.forEach(t => t.classList.toggle('active', t.dataset.super === name));
-  document.querySelectorAll('.browse-mode-tab').forEach(t => { t.hidden = (name === 'ustni' && t.dataset.mode !== 'zaporedno'); });
-  if (name === 'ustni') switchBrowseMode('zaporedno');
-  else if (prev === 'ustni' && !opts.keepMode) switchBrowseMode(st.maturaMode || 'by-topic');
+  document.querySelectorAll('.browse-mode-tab').forEach(t => { t.hidden = (name === 'ustni' || t.dataset.mode === 'ustni'); });
+  if (name === 'ustni') switchBrowseMode('ustni');
+  else if (!opts.keepMode && (prev === 'ustni' || (document.querySelector('.browse-mode-tab.active') || {dataset:{}}).dataset.mode === 'ustni')) switchBrowseMode(st.maturaMode || 'by-topic');
   superRefresh();
   try { localStorage.setItem(SUPER_KEY, name); } catch (_e) {}
   return true;
@@ -5169,7 +5182,7 @@ function initSuperTabs() {
   window.PROBLEMS.forEach(p => { srcOf[String(p.n)] = p.source; topicsOf[String(p.n)] = p.topics || []; });
   const act0 = document.querySelector('.browse-mode-tab.active');
   _superState = { name: 'matura', srcOf: srcOf, topicsOf: topicsOf, tabs: Array.from(nav.querySelectorAll('.super-tab')),
-                  maturaMode: act0 ? act0.dataset.mode : 'by-topic' };
+                  maturaMode: (act0 && act0.dataset.mode !== 'ustni') ? act0.dataset.mode : ((readSavedBrowseMode() !== 'ustni' && readSavedBrowseMode()) || 'by-topic') };
   _superState.tabs.forEach(t => t.addEventListener('click', (e) => {
     e.preventDefault();
     const name = t.dataset.super;
