@@ -1523,6 +1523,10 @@ function latexToHtml(src, problemId, tikzCount, hydrateTikz, tikzOriginals) {
   // blocks sit side by side (text beside a figure, figure beside a table),
   // each as wide as its fraction of the text width; [t]/[c]/[b] = vertical
   // alignment of the row.
+  // A problem with two or more figures (figure grids, figures side by side
+  // with labels / answer lines): its figures are drawn without the card
+  // frame, as on the exam sheet.
+  if ((src.match(/data-tikz-idx=/g) || []).length >= 2) src = src.replace(/<div class="tex-tikz/g, '<div class="tex-tikz tex-tikz-plain');
   src = src.replace(/(?:\\begin\{minipage\}(?:\[[tcb]\])?\{[^{}]*\}[\s\S]*?\\end\{minipage\}[ \t]*(?:\\hfill)?[ \t]*%?[ \t]*\n?)+/g, (run) => {
     const cells = [];
     const re = /\\begin\{minipage\}(?:\[([tcb])\])?\{([\d.]*)\\(?:text|line)width\}([\s\S]*?)\\end\{minipage\}/g;

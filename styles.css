@@ -3979,7 +3979,7 @@ button.status-badge:hover { filter: brightness(0.97); }
 .tex-mp .tex-tabular-scroll { text-align: left; }
 .preview-box .tex-mp .tex-tabular, .finishing-block-body .tex-mp .tex-tabular { margin-left: 0; }
 
-.tex-rule-line { display: inline-block; max-width: 100%; border-bottom: 1px solid #444; vertical-align: baseline; }
+.tex-rule-line { display: inline-block; max-width: 100%; border-bottom: 1px solid #444; vertical-align: -0.38em; }
 .preview-box .tex-tabular-frac td, .finishing-block-body .tex-tabular-frac td { padding: 0.45rem 0.6rem; }
 
 /* pass 3: row heights of fractional tables follow \arraystretch (1 = one text line), offsets, gaps */
@@ -4081,3 +4081,5 @@ button.status-badge:hover { filter: brightness(0.97); }
 .browse-mode-panel[data-mode="zaporedno"] details.collection.src-empty > summary::before { visibility: hidden; }
 body[data-super="ustni"] #browse-mode-tabs { display: none; }
 body[data-super="ustni"] .super-tabs { margin-bottom: 1rem; }
+/* problems with two or more figures: no card frame around each figure */
+.preview-box .tex-tikz.tex-tikz-plain, .finishing-block-body .tex-tikz.tex-tikz-plain { border: none; box-shadow: none; background: none; }
